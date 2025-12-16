@@ -15,12 +15,12 @@ A TypeScript-first monorepo for building a social companion app for Spotify.
 
 ## Quick Start
 
-See [SETUP.md](./SETUP.md) for detailed setup instructions.
+**📖 For detailed setup instructions, see [SETUP_GUIDE.md](./SETUP_GUIDE.md)**
 
 Quick setup:
 1. Install dependencies: `pnpm install`
-2. Set up environment variables (see `.env.example`)
-3. Run database migrations (see `/infra/migrations`)
+2. Set up environment variables (see [SETUP_GUIDE.md](./SETUP_GUIDE.md#environment-variables))
+3. Run database migrations (see [SETUP_GUIDE.md](./SETUP_GUIDE.md#database-setup))
 4. Start development: `pnpm dev:all`
 
 ## Development
@@ -43,4 +43,11 @@ pnpm dev:all
 - **Database**: Supabase (PostgreSQL)
 - **Auth**: Supabase Auth + Spotify OAuth
 - **Monorepo**: pnpm workspaces + Turbo
+
+## Documentation
+
+- **[SETUP_GUIDE.md](./SETUP_GUIDE.md)** - Complete local development setup guide
+- **[API_ROUTES.md](./API_ROUTES.md)** - API endpoint documentation
+- **[TESTING_GUIDE.md](./TESTING_GUIDE.md)** - Testing instructions
+- **[SPOTIFY_OAUTH_SETUP.md](./SPOTIFY_OAUTH_SETUP.md)** - Spotify OAuth configuration
 
