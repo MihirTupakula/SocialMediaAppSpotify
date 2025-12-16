@@ -1,0 +1,23 @@
+{
+  "name": "spotify-social-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Spotify social companion app monorepo",
+  "scripts": {
+    "dev:app": "turbo run dev --filter=app",
+    "dev:backend": "turbo run dev --filter=backend",
+    "dev:all": "turbo run dev",
+    "build": "turbo run build",
+    "lint": "turbo run lint",
+    "clean": "turbo run clean"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0"
+  },
+  "packageManager": "pnpm@8.15.0",
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  }
+}
+
