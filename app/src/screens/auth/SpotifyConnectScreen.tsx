@@ -128,9 +128,7 @@ export function SpotifyConnectScreen({ navigation }: SpotifyConnectScreenProps) 
         return;
       }
 
-      setIsCheckingBackend(false);
-
-      // Get the Spotify login URL
+      // Get the Spotify login URL (keep loading state while opening browser)
       const spotifyLoginUrl = getSpotifyLoginUrl(supabaseUser.id);
       console.log('Opening Spotify OAuth URL in browser:', spotifyLoginUrl);
 
@@ -138,8 +136,10 @@ export function SpotifyConnectScreen({ navigation }: SpotifyConnectScreenProps) 
       const supported = await Linking.canOpenURL(spotifyLoginUrl);
       if (supported) {
         await Linking.openURL(spotifyLoginUrl);
+        // Loading state will remain until app backgrounds - prevents flicker
       } else {
         Alert.alert('Error', 'Cannot open Spotify authorization URL');
+        setIsCheckingBackend(false);
       }
     } catch (error: any) {
       console.error('Error opening Spotify login:', error);
