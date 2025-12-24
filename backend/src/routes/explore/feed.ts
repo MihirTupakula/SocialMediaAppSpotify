@@ -57,33 +57,23 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
     const cards: ExploreCard[] = [];
 
     // 1. SOTD Posts (last 24-48h)
-    const now = new Date().toISOString();
-    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+    const now = new Date();
+    const today = new Date(now).toISOString().split('T')[0];
+    const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+    const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString().split('T')[0];
 
     const { data: sotdPosts } = await supabaseAdmin
-      .from('posts')
-      .select('*, users(*)')
-      .eq('type', 'SOTD')
+      .from('sotd_posts')
+      .select('*, users(*), tracks(*)')
       .in('user_id', allUserIds)
-      .gte('created_at', twoDaysAgo)
-      .lte('created_at', oneDayAgo)
-      .order('created_at', { ascending: false })
+      .gte('post_date', twoDaysAgo)
+      .lte('post_date', today)
+      .order('post_date', { ascending: false })
       .limit(10);
 
     for (const post of sotdPosts || []) {
       const author = post.users as any;
-      const payload = post.payload as any;
-      const spotifyTrackId = payload.spotifyTrackId;
-
-      if (!spotifyTrackId) continue;
-
-      // Fetch track by spotify_track_id
-      const { data: track } = await supabaseAdmin
-        .from('tracks')
-        .select('*')
-        .eq('spotify_track_id', spotifyTrackId)
-        .single();
+      const track = post.tracks as any;
 
       if (!track) continue;
 
@@ -94,65 +84,22 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
         avatarUrl: author.avatar_url,
       };
 
-      const reactions = await getReactionsSummary('POST', post.id, userId);
+      const reactions = await getReactionsSummary('TRACK', track.id, userId);
 
       cards.push({
         id: `sotd-${post.id}`,
-      type: 'SOTD',
+        type: 'SOTD',
         createdAt: post.created_at,
         postId: post.id,
         author: authorSummary,
         track: trackToSummary(track),
-        caption: payload.caption || null,
+        caption: post.caption || null,
         reactions,
       } as SOTDCard);
     }
 
-    // 2. SEASON Posts (last 24-48h)
-    const { data: seasonPosts } = await supabaseAdmin
-      .from('posts')
-      .select('*, users(*)')
-      .eq('type', 'SEASON')
-      .in('user_id', allUserIds)
-      .gte('created_at', twoDaysAgo)
-      .lte('created_at', oneDayAgo)
-      .order('created_at', { ascending: false })
-      .limit(10);
-
-    for (const post of seasonPosts || []) {
-      const author = post.users as any;
-      const payload = post.payload as any;
-      const trackIds = payload.spotifyTrackIds || [];
-
-      // Fetch tracks for this season post
-      const { data: seasonTracks } = await supabaseAdmin
-        .from('tracks')
-        .select('*')
-        .in('spotify_track_id', trackIds)
-        .order('created_at', { ascending: false });
-
-      if (!seasonTracks || seasonTracks.length === 0) continue;
-
-      const authorSummary: UserSummary = {
-        id: author.id,
-        displayName: author.display_name,
-        username: author.username,
-        avatarUrl: author.avatar_url,
-      };
-
-      const reactions = await getReactionsSummary('POST', post.id, userId);
-
-      cards.push({
-        id: `season-${post.id}`,
-      type: 'SEASON',
-        createdAt: post.created_at,
-        postId: post.id,
-        author: authorSummary,
-        title: payload.title || null,
-        tracks: seasonTracks.map(trackToSummary),
-        reactions,
-      } as SeasonCard);
-    }
+    // 2. SEASON Posts - Skip for now (not in v0.2 schema yet)
+    // Will be added when season_posts table is created
 
     // 3. Trending Tracks (last 24h, count plays/posts per track)
     const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();

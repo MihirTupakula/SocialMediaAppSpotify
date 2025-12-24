@@ -1,6 +1,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { ExploreScreen } from '../screens/Explore/ExploreScreen';
+import { ExploreScreenFigma } from '../screens/Explore/ExploreScreenFigma';
 import { GamesScreen } from '../screens/Games/GamesScreen';
 import { ProfileScreen } from '../screens/Profile/ProfileScreen';
 import { colors, typography } from '../theme';
@@ -30,7 +30,7 @@ export default function MainNavigator() {
     >
       <Tab.Screen
         name="Explore"
-        component={ExploreScreen}
+        component={ExploreScreenFigma}
         options={{
           tabBarLabel: 'Explore',
           tabBarIcon: () => null,
