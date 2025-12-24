@@ -28,10 +28,11 @@ const styles = StyleSheet.create({
   window: {
     flex: 1,
     margin: spacing.md,
-    justifyContent: 'center',
   },
   content: {
+    flex: 1,
     alignItems: 'center',
+    justifyContent: 'center',
     paddingVertical: spacing.xl,
   },
   emoji: {

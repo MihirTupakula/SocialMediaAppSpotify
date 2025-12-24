@@ -56,10 +56,12 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
 
     const cards: ExploreCard[] = [];
 
-    // 1. SOTD Posts (last 24-48h)
+    // 1. SOTD Posts (last 48h)
     const now = new Date().toISOString();
-    const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
+
+    console.log('🔍 Fetching SOTD posts for userIds:', allUserIds);
+    console.log('  Time range: from', twoDaysAgo, 'to', now);
 
     const { data: sotdPosts } = await supabaseAdmin
       .from('posts')
@@ -67,16 +69,24 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
       .eq('type', 'SOTD')
       .in('user_id', allUserIds)
       .gte('created_at', twoDaysAgo)
-      .lte('created_at', oneDayAgo)
       .order('created_at', { ascending: false })
       .limit(10);
 
+    console.log('  Found', sotdPosts?.length || 0, 'SOTD posts');
+
     for (const post of sotdPosts || []) {
+      console.log('  Processing post ID:', post.id);
       const author = post.users as any;
       const payload = post.payload as any;
       const spotifyTrackId = payload.spotifyTrackId;
 
-      if (!spotifyTrackId) continue;
+      console.log('    spotifyTrackId:', spotifyTrackId);
+      console.log('    author:', author?.username);
+
+      if (!spotifyTrackId) {
+        console.log('    ❌ Skipped: No spotifyTrackId');
+        continue;
+      }
 
       // Fetch track by spotify_track_id
       const { data: track } = await supabaseAdmin
@@ -85,7 +95,12 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
         .eq('spotify_track_id', spotifyTrackId)
         .single();
 
-      if (!track) continue;
+      console.log('    track found:', !!track);
+
+      if (!track) {
+        console.log('    ❌ Skipped: Track not found in database');
+        continue;
+      }
 
       const authorSummary: UserSummary = {
         id: author.id,
@@ -96,26 +111,32 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
 
       const reactions = await getReactionsSummary('POST', post.id, userId);
 
-      cards.push({
+      const sotdCard = {
         id: `sotd-${post.id}`,
-      type: 'SOTD',
+        type: 'SOTD',
         createdAt: post.created_at,
         postId: post.id,
         author: authorSummary,
         track: trackToSummary(track),
         caption: payload.caption || null,
         reactions,
-      } as SOTDCard);
+      } as SOTDCard;
+
+      cards.push(sotdCard);
+      console.log('    ✅ Added SOTD card to feed');
     }
 
-    // 2. SEASON Posts (last 24-48h)
+    console.log('📊 Total SOTD cards added:', cards.filter(c => c.type === 'SOTD').length);
+
+    // COMMENTED OUT FOR NOW - Trending, Breaking Out, Game Highlights
+    /*
+    // 2. SEASON Posts (last 48h)
     const { data: seasonPosts } = await supabaseAdmin
       .from('posts')
       .select('*, users(*)')
       .eq('type', 'SEASON')
       .in('user_id', allUserIds)
       .gte('created_at', twoDaysAgo)
-      .lte('created_at', oneDayAgo)
       .order('created_at', { ascending: false })
       .limit(10);
 
@@ -391,11 +412,15 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
         } as GameHighlightCard);
       }
     }
+    */
 
     // Sort cards by createdAt (newest first)
     cards.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
 
-  res.json({ cards });
+    console.log('🎉 Returning', cards.length, 'total cards to client');
+    console.log('   Card types:', cards.map(c => c.type).join(', '));
+
+    res.json({ cards });
   } catch (error: any) {
     console.error('Error fetching feed:', error);
     res.status(500).json({ error: error.message || 'Failed to fetch feed' });

@@ -2,7 +2,7 @@ import { Router, Response } from 'express';
 import { authMiddleware, AuthRequest } from '../../middlewares/auth';
 import { GetTrackSnippetResponse, TrackSummary } from '@shared/types/api';
 import { supabaseAdmin } from '../../services/supabase';
-import { getTrackMetadata } from '../../services/spotify';
+import { getTrackMetadata } from '../../services/spotify-encrypted';
 import { upsertTrackFromSpotify } from '../../services/explore';
 
 const router = Router();

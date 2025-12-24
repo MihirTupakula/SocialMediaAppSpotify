@@ -1,19 +1,21 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, ActivityIndicator } from 'react-native';
+import { View, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Window } from '../../components/windows/Window';
 import { StoriesBar } from '../../components/explore/StoriesBar';
 import { ExploreCardView } from '../../components/explore/ExploreCardView';
 import { FriendListeningModal } from '../../components/modals/FriendListeningModal';
+import { CreateSOTDModal } from '../../components/modals/CreateSOTDModal';
 import { useExploreStories } from '../../hooks/useExploreStories';
 import { useExploreFeed } from '../../hooks/useExploreFeed';
 import { FriendStory, ExploreCard } from '@shared/types/api';
-import { colors, spacing } from '../../theme';
+import { colors, spacing, borderRadius, borderWidth, typography } from '../../theme';
 
 export function ExploreScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedStory, setSelectedStory] = useState<FriendStory | null>(null);
-  
+  const [showCreateSOTD, setShowCreateSOTD] = useState(false);
+
   const { data: storiesData, isLoading: storiesLoading, refetch: refetchStories } = useExploreStories();
   const { data: feedData, isLoading: feedLoading, refetch: refetchFeed } = useExploreFeed();
 
@@ -23,8 +25,20 @@ export function ExploreScreen() {
     setRefreshing(false);
   };
 
+  const handleSOTDCreated = async () => {
+    await refetchFeed();
+  };
+
   const stories = storiesData?.stories || [];
   const cards = feedData?.cards || [];
+
+  // Debug logging
+  console.log('🔍 ExploreScreen render:', {
+    feedLoading,
+    feedDataExists: !!feedData,
+    cardsCount: cards.length,
+    cardTypes: cards.map(c => c.type),
+  });
 
   return (
     <LinearGradient
@@ -32,21 +46,6 @@ export function ExploreScreen() {
       style={styles.container}
     >
       <Window title="Explore.exe" icon="🔍" style={styles.window}>
-        {/* Stories Bar */}
-        {storiesLoading ? (
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color={colors.accentYellow} />
-          </View>
-        ) : (
-          <StoriesBar
-            stories={stories}
-            onStoryPress={(story) => setSelectedStory(story)}
-          />
-        )}
-
-        {/* Divider */}
-        <View style={styles.divider} />
-
         {/* Feed */}
         <ScrollView
           style={styles.feed}
@@ -72,6 +71,7 @@ export function ExploreScreen() {
       </Window>
 
       {/* Friend Listening Modal */}
+      {/* Friend Listening Modal */}
       {selectedStory && (
         <FriendListeningModal
           story={selectedStory}
@@ -79,6 +79,22 @@ export function ExploreScreen() {
           onClose={() => setSelectedStory(null)}
         />
       )}
+
+      {/* Create SOTD Modal */}
+      <CreateSOTDModal
+        visible={showCreateSOTD}
+        onClose={() => setShowCreateSOTD(false)}
+        onSuccess={handleSOTDCreated}
+      />
+
+      {/* Floating Action Button */}
+      <TouchableOpacity
+        style={styles.fab}
+        onPress={() => setShowCreateSOTD(true)}
+        activeOpacity={0.8}
+      >
+        <Text style={styles.fabIcon}>+</Text>
+      </TouchableOpacity>
     </LinearGradient>
   );
 }
@@ -104,7 +120,31 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   feedContent: {
-    paddingBottom: spacing.xl,
     gap: spacing.md,
+  },
+  fab: {
+    position: 'absolute',
+    bottom: 10,
+    left: '50%',
+    marginLeft: -30, // Half of width to center
+    width: 60,
+    height: 60,
+    borderRadius: borderRadius.pill,
+    backgroundColor: colors.accentPink,
+    borderWidth: borderWidth.thick,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
+    elevation: 8,
+  },
+  fabIcon: {
+    ...typography.titleLarge,
+    fontSize: 32,
+    color: colors.textPrimary,
+    fontWeight: '700',
   },
 });

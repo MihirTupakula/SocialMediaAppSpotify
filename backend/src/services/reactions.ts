@@ -13,7 +13,7 @@ export async function getReactionsSummary(
   const { data: reactions, error } = await supabaseAdmin
     .from('reactions')
     .select('reaction_type, user_id')
-    .eq('target_type', targetType)
+    .eq('target_type', targetType.toLowerCase()) // Database stores lowercase
     .eq('target_id', targetId);
 
   if (error || !reactions) {

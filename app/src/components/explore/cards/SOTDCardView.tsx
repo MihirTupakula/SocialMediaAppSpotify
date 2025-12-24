@@ -1,9 +1,10 @@
-import React from 'react';
-import { View, Text, Image, StyleSheet, TouchableOpacity } from 'react-native';
-import { SOTDCard } from '@shared/types/api';
+import React, { useState } from 'react';
+import { View, Text, Image, StyleSheet } from 'react-native';
+import { SOTDCard, ReactionsSummary } from '@shared/types/api';
 import { Window } from '../../windows/Window';
 import { ReactionBar } from '../ReactionBar';
 import { TrackActions } from '../TrackActions';
+import { PlaylistSelectionModal } from '../../modals/PlaylistSelectionModal';
 import { colors, spacing, borderRadius, borderWidth, typography } from '../../../theme';
 
 interface SOTDCardViewProps {
@@ -11,6 +12,23 @@ interface SOTDCardViewProps {
 }
 
 export function SOTDCardView({ card }: SOTDCardViewProps) {
+  console.log('🎵 Rendering SOTD card:', {
+    postId: card.postId,
+    trackName: card.track.name,
+    author: card.author.username,
+  });
+
+  const [showPlaylistModal, setShowPlaylistModal] = useState(false);
+  const [reactions, setReactions] = useState<ReactionsSummary>(card.reactions);
+
+  const handleSave = () => {
+    setShowPlaylistModal(true);
+  };
+
+  const handleReactionsUpdate = (updatedReactions: ReactionsSummary) => {
+    setReactions(updatedReactions);
+  };
+
   return (
     <Window title={`SOTD.exe`} icon="🎵" style={styles.card}>
       <View style={styles.content}>
@@ -49,17 +67,26 @@ export function SOTDCardView({ card }: SOTDCardViewProps) {
         <TrackActions
           track={card.track}
           onPlaySnippet={() => {}}
-          onSave={() => {}}
-          onAddToPlaylist={() => {}}
+          onSave={handleSave}
+          onAddToPlaylist={() => {}} // Will be used for playlist modal later
         />
 
         {/* Reactions */}
         <ReactionBar
-          reactions={card.reactions}
+          reactions={reactions}
           targetType="POST"
           targetId={card.postId}
+          onUpdate={handleReactionsUpdate}
         />
       </View>
+
+      {/* Playlist Selection Modal */}
+      <PlaylistSelectionModal
+        visible={showPlaylistModal}
+        onClose={() => setShowPlaylistModal(false)}
+        trackId={card.track.spotifyTrackId}
+        trackName={card.track.name}
+      />
     </Window>
   );
 }

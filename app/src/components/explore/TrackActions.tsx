@@ -11,30 +11,15 @@ interface TrackActionsProps {
   onAddToPlaylist: () => void;
 }
 
-export function TrackActions({ onPlaySnippet, onSave, onAddToPlaylist }: TrackActionsProps) {
+export function TrackActions({ onPlaySnippet, onSave }: TrackActionsProps) {
   return (
     <View style={styles.container}>
-      <Y2KButton
-        title="▶ Play"
-        onPress={onPlaySnippet}
-        variant="primary"
-        size="small"
-        style={styles.button}
-      />
-      <Y2KButton
-        title="💾 Save"
-        onPress={onSave}
-        variant="secondary"
-        size="small"
-        style={styles.button}
-      />
-      <Y2KButton
-        title="+ Playlist"
-        onPress={onAddToPlaylist}
-        variant="secondary"
-        size="small"
-        style={styles.button}
-      />
+      <TouchableOpacity style={styles.iconButton} onPress={onPlaySnippet}>
+        <Text style={styles.icon}>▶</Text>
+      </TouchableOpacity>
+      <TouchableOpacity style={styles.iconButton} onPress={onSave}>
+        <Text style={styles.icon}>💾</Text>
+      </TouchableOpacity>
     </View>
   );
 }
@@ -42,10 +27,21 @@ export function TrackActions({ onPlaySnippet, onSave, onAddToPlaylist }: TrackAc
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    gap: spacing.sm,
+    gap: spacing.md,
+    justifyContent: 'center',
   },
-  button: {
-    flex: 1,
+  iconButton: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.windowBgAlt,
+    borderWidth: 2,
+    borderColor: colors.border,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  icon: {
+    fontSize: 24,
   },
 });
 

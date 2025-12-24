@@ -5,7 +5,7 @@ export function useExploreStories() {
   return useQuery({
     queryKey: ['explore', 'stories'],
     queryFn: () => exploreApi.getStories(),
-    staleTime: 30000, // 30 seconds
+    staleTime: 0, // Always refetch to show latest activity
   });
 }
 

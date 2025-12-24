@@ -27,7 +27,7 @@ router.post('/request', authMiddleware, async (req: AuthRequest, res: Response) 
     const { data: existing } = await supabaseAdmin
       .from('friendships')
       .select('*')
-      .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`)
+      .or(`and(user_id.eq.${userId},friend_user_id.eq.${friendId}),and(user_id.eq.${friendId},friend_user_id.eq.${userId})`)
       .single();
 
     if (existing) {
@@ -50,10 +50,10 @@ router.post('/request', authMiddleware, async (req: AuthRequest, res: Response) 
       .from('friendships')
       .upsert({
         user_id: userId,
-        friend_id: friendId,
+        friend_user_id: friendId,
         status: 'pending',
       }, {
-        onConflict: 'user_id,friend_id',
+        onConflict: 'user_id,friend_user_id',
       })
       .select()
       .single();
@@ -89,7 +89,7 @@ router.post('/accept', authMiddleware, async (req: AuthRequest, res: Response) =
     const { data: friendship, error: findError } = await supabaseAdmin
       .from('friendships')
       .select('*')
-      .or(`and(user_id.eq.${friendId},friend_id.eq.${userId})`)
+      .or(`and(user_id.eq.${friendId},friend_user_id.eq.${userId})`)
       .eq('status', 'pending')
       .single();
 
@@ -137,7 +137,7 @@ router.post('/decline', authMiddleware, async (req: AuthRequest, res: Response) 
     const { error } = await supabaseAdmin
       .from('friendships')
       .delete()
-      .or(`and(user_id.eq.${userId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${userId})`);
+      .or(`and(user_id.eq.${userId},friend_user_id.eq.${friendId}),and(user_id.eq.${friendId},friend_user_id.eq.${userId})`);
 
     if (error) {
       console.error('Error declining friend request:', error);
@@ -166,14 +166,13 @@ router.get('/list', authMiddleware, async (req: AuthRequest, res: Response) => {
       .select(`
         id,
         user_id,
-        friend_id,
+        friend_user_id,
         status,
         created_at,
-        updated_at,
         user:user_id!inner(id, username, avatar_url),
-        friend:friend_id!inner(id, username, avatar_url)
+        friend:friend_user_id!inner(id, username, avatar_url)
       `)
-      .or(`user_id.eq.${userId},friend_id.eq.${userId}`);
+      .or(`user_id.eq.${userId},friend_user_id.eq.${userId}`);
 
     if (error) {
       console.error('Error fetching friendships:', error);

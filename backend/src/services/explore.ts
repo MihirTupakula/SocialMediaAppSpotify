@@ -5,7 +5,7 @@ import {
   getCurrentPlayback,
   SpotifyTrack,
   SpotifyRecentlyPlayedItem,
-} from './spotify';
+} from './spotify-encrypted';
 
 /**
  * Upsert a track from Spotify into the tracks table

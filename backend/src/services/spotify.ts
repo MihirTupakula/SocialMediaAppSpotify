@@ -218,6 +218,18 @@ export async function getTopTracks(
 }
 
 /**
+ * Search for tracks
+ */
+export async function searchTracks(userId: string, query: string, limit = 20): Promise<SpotifyTrack[]> {
+  const response = await spotifyGet<{ tracks: { items: SpotifyTrack[] } }>(
+    userId,
+    '/search',
+    { q: query, type: 'track', limit }
+  );
+  return response.tracks.items;
+}
+
+/**
  * Get track metadata (public endpoint, no user needed, but we'll use authenticated for consistency)
  */
 export async function getTrackMetadata(userId: string, spotifyTrackId: string): Promise<SpotifyTrack> {

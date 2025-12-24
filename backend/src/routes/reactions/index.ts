@@ -23,14 +23,15 @@ router.post(
   authMiddleware,
   async (req: AuthRequest<{}, AddReactionResponse, AddReactionBody>, res: Response<AddReactionResponse>) => {
     try {
-    const { targetType, targetId, reactionType } = req.body;
+      console.log('👍 Adding reaction:', req.body);
+      const { targetType, targetId, reactionType } = req.body;
       const userId = req.user!.id;
 
-    // Validate required fields
-    if (!targetType || !targetId || !reactionType) {
-      res.status(400).json({ error: 'targetType, targetId, and reactionType are required' } as any);
-      return;
-    }
+      // Validate required fields
+      if (!targetType || !targetId || !reactionType) {
+        res.status(400).json({ error: 'targetType, targetId, and reactionType are required' } as any);
+        return;
+      }
 
     if (!['POST', 'TRACK'].includes(targetType)) {
       res.status(400).json({ error: 'targetType must be POST or TRACK' } as any);
@@ -43,12 +44,13 @@ router.post(
     }
 
       // Upsert reaction (update if exists, insert if not)
+      console.log('  Upserting reaction to database...');
       const { error: upsertError } = await supabaseAdmin
         .from('reactions')
         .upsert(
           {
             user_id: userId,
-            target_type: targetType,
+            target_type: targetType.toLowerCase(), // Database expects lowercase
             target_id: targetId,
             reaction_type: reactionType,
           },
@@ -58,9 +60,12 @@ router.post(
         );
 
       if (upsertError) {
+        console.error('❌ Upsert error:', upsertError);
         res.status(500).json({ error: `Failed to add reaction: ${upsertError.message}` } as any);
         return;
       }
+
+      console.log('  ✅ Reaction upserted successfully');
 
       // Get updated reactions summary
       const reactions = await getReactionsSummary(targetType as ReactionTargetType, targetId, userId);
@@ -109,7 +114,7 @@ router.post(
         .from('reactions')
         .delete()
         .eq('user_id', userId)
-        .eq('target_type', targetType)
+        .eq('target_type', targetType.toLowerCase()) // Database expects lowercase
         .eq('target_id', targetId);
 
       if (deleteError) {

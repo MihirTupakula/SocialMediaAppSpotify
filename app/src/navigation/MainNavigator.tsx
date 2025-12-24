@@ -18,9 +18,9 @@ export default function MainNavigator() {
           backgroundColor: colors.windowBg,
           borderTopWidth: 2,
           borderTopColor: colors.border,
-          paddingBottom: 8,
-          paddingTop: 8,
-          height: 60,
+          paddingBottom: 6,
+          paddingTop: 6,
+          height: 52,
         },
         tabBarLabelStyle: {
           ...typography.caption,

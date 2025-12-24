@@ -194,19 +194,9 @@ router.get('/callback', async (req: Request, res: Response) => {
 
     // Store tokens (encrypted if encryption is enabled)
     const scopes = scope ? scope.split(' ') : [];
-    
-    // First ensure the account row exists with spotify_user_id
-    await supabaseAdmin
-      .from('spotify_accounts')
-      .upsert({
-        user_id: userId,
-        spotify_user_id: spotifyUserId,
-      }, {
-        onConflict: 'user_id',
-      });
-    
-    // Then store encrypted tokens (this will update the row)
-    await storeEncryptedTokens(userId, access_token, refresh_token, expires_in, scopes);
+
+    // Store encrypted tokens (includes spotify_user_id now, no need for separate upsert)
+    await storeEncryptedTokens(userId, spotifyUserId, access_token, refresh_token, expires_in, scopes);
 
     // Issue app JWT
     const appJwt = issueJwt(userId);

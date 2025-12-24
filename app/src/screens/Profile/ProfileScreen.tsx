@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Window } from '../../components/windows/Window';
 import { Y2KButton } from '../../components/buttons/Y2KButton';
+import { FriendSearchModal } from '../../components/modals/FriendSearchModal';
 import { useAuth } from '../../hooks/useAuth';
 import { colors, spacing, typography } from '../../theme';
 
 export function ProfileScreen() {
   const { supabaseUser, logout } = useAuth();
+  const [showFriendSearch, setShowFriendSearch] = useState(false);
 
   return (
     <LinearGradient
@@ -16,30 +18,44 @@ export function ProfileScreen() {
     >
       <Window title="Profile.exe" icon="👤" style={styles.window}>
         <View style={styles.content}>
-          {supabaseUser && (
-            <View style={styles.userInfo}>
-              <Text style={styles.email}>{supabaseUser.email}</Text>
-              {supabaseUser.user_metadata?.display_name && (
-                <Text style={styles.displayName}>
-                  {supabaseUser.user_metadata.display_name}
-                </Text>
-              )}
-              {supabaseUser.user_metadata?.username && (
-                <Text style={styles.username}>
-                  @{supabaseUser.user_metadata.username}
-                </Text>
-              )}
-            </View>
-          )}
+          {/* User Info */}
+          <View style={styles.userInfo}>
+            <Text style={styles.email}>{supabaseUser?.email || 'Not logged in'}</Text>
+            {supabaseUser?.user_metadata?.display_name && (
+              <Text style={styles.displayName}>
+                {supabaseUser.user_metadata.display_name}
+              </Text>
+            )}
+            {supabaseUser?.user_metadata?.username && (
+              <Text style={styles.username}>
+                @{supabaseUser.user_metadata.username}
+              </Text>
+            )}
+          </View>
+
+          {/* Find Friends Button */}
+          <Y2KButton
+            title="👥 Find Friends"
+            onPress={() => setShowFriendSearch(true)}
+            variant="primary"
+            size="medium"
+          />
+
+          {/* Logout Button */}
           <Y2KButton
             title="Logout"
             onPress={logout}
             variant="secondary"
             size="medium"
-            style={styles.logoutButton}
           />
         </View>
       </Window>
+
+      {/* Friend Search Modal */}
+      <FriendSearchModal
+        visible={showFriendSearch}
+        onClose={() => setShowFriendSearch(false)}
+      />
     </LinearGradient>
   );
 }
@@ -53,9 +69,8 @@ const styles = StyleSheet.create({
     margin: spacing.md,
   },
   content: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingVertical: spacing.lg,
+    padding: spacing.lg,
+    gap: spacing.xl,
   },
   userInfo: {
     gap: spacing.sm,
@@ -71,8 +86,5 @@ const styles = StyleSheet.create({
   username: {
     ...typography.bodyMedium,
     color: colors.textMuted,
-  },
-  logoutButton: {
-    width: '100%',
   },
 });

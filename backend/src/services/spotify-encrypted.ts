@@ -129,58 +129,109 @@ function getDecryptedRefreshToken(account: SpotifyAccountRow): string {
  */
 export async function storeEncryptedTokens(
   userId: string,
+  spotifyUserId: string,
   accessToken: string,
   refreshToken: string,
   expiresIn: number,
   scopes?: string[]
 ): Promise<void> {
+  console.log('🔐 storeEncryptedTokens called');
+  console.log('  userId:', userId);
+  console.log('  spotifyUserId:', spotifyUserId);
+  console.log('  accessToken length:', accessToken?.length);
+  console.log('  refreshToken length:', refreshToken?.length);
+  console.log('  expiresIn:', expiresIn);
+  console.log('  scopes:', scopes);
+  console.log('  isEncryptionEnabled:', isEncryptionEnabled());
+
   const expiresAt = new Date(Date.now() + expiresIn * 1000).toISOString();
   const now = new Date().toISOString();
-  
+
+  console.log('  expiresAt:', expiresAt);
+  console.log('  now:', now);
+
   if (isEncryptionEnabled()) {
+    console.log('🔒 Encryption is enabled, encrypting tokens...');
+
     // Encrypt tokens
     const encryptedAccess = encryptToken(accessToken);
     const encryptedRefresh = encryptToken(refreshToken);
-    
+
+    console.log('  encryptedAccess.encrypted length:', encryptedAccess.encrypted.length);
+    console.log('  encryptedAccess.iv length:', encryptedAccess.iv.length);
+    console.log('  encryptedAccess.tag length:', encryptedAccess.tag.length);
+    console.log('  encryptedRefresh.encrypted length:', encryptedRefresh.encrypted.length);
+    console.log('  encryptedRefresh.iv length:', encryptedRefresh.iv.length);
+    console.log('  encryptedRefresh.tag length:', encryptedRefresh.tag.length);
+
+    const updateData = {
+      user_id: userId,
+      spotify_user_id: spotifyUserId,
+      access_token_encrypted: encryptedAccess.encrypted,
+      access_token_iv: encryptedAccess.iv,
+      access_token_tag: encryptedAccess.tag,
+      refresh_token_encrypted: encryptedRefresh.encrypted,
+      refresh_token_iv: encryptedRefresh.iv,
+      refresh_token_tag: encryptedRefresh.tag,
+      token_expires_at: expiresAt,
+      scopes: scopes || [],
+      last_refreshed_at: now,
+      // Clear legacy plaintext fields if they exist
+      access_token: null,
+      refresh_token: null,
+      expires_at: null,
+    };
+
+    console.log('📝 Upserting encrypted tokens to database...');
+    console.log('  updateData keys:', Object.keys(updateData));
+
     // Use upsert to handle both insert and update
-    await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from('spotify_accounts')
-      .upsert({
-        user_id: userId,
-        access_token_encrypted: encryptedAccess.encrypted,
-        access_token_iv: encryptedAccess.iv,
-        access_token_tag: encryptedAccess.tag,
-        refresh_token_encrypted: encryptedRefresh.encrypted,
-        refresh_token_iv: encryptedRefresh.iv,
-        refresh_token_tag: encryptedRefresh.tag,
-        token_expires_at: expiresAt,
-        scopes: scopes || [],
-        last_refreshed_at: now,
-        // Clear legacy plaintext fields if they exist
-        access_token: null,
-        refresh_token: null,
-        expires_at: null,
-      }, {
+      .upsert(updateData, {
         onConflict: 'user_id',
-      });
+      })
+      .select();
+
+    if (error) {
+      console.error('❌ Database upsert error:', error);
+      throw error;
+    }
+
+    console.log('✅ Upsert successful');
+    console.log('  Returned data:', data);
   } else {
     // Store plaintext (not recommended, but for backward compatibility)
     console.warn('⚠️  WARNING: Storing tokens in plaintext. Set SPOTIFY_TOKEN_ENCRYPTION_KEY to enable encryption.');
-    
+
+    const updateData = {
+      user_id: userId,
+      spotify_user_id: spotifyUserId,
+      access_token: accessToken,
+      refresh_token: refreshToken,
+      expires_at: expiresAt,
+      token_expires_at: expiresAt,
+      scopes: scopes || [],
+      last_refreshed_at: now,
+    };
+
+    console.log('📝 Upserting plaintext tokens to database...');
+
     // Use upsert to handle both insert and update
-    await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from('spotify_accounts')
-      .upsert({
-        user_id: userId,
-        access_token: accessToken,
-        refresh_token: refreshToken,
-        expires_at: expiresAt,
-        token_expires_at: expiresAt,
-        scopes: scopes || [],
-        last_refreshed_at: now,
-      }, {
+      .upsert(updateData, {
         onConflict: 'user_id',
-      });
+      })
+      .select();
+
+    if (error) {
+      console.error('❌ Database upsert error:', error);
+      throw error;
+    }
+
+    console.log('✅ Upsert successful');
+    console.log('  Returned data:', data);
   }
 }
 
@@ -250,10 +301,11 @@ export async function ensureValidAccessToken(userId: string): Promise<string> {
       );
 
       const { access_token, expires_in, refresh_token: newRefreshToken, scope } = response.data;
-      
+
       // Store new tokens (encrypted if enabled)
       await storeEncryptedTokens(
         userId,
+        account.spotify_user_id,
         access_token,
         newRefreshToken || refreshToken, // Some refreshes don't return new refresh_token
         expires_in,
@@ -365,6 +417,18 @@ export async function getTopTracks(
     { limit, time_range: timeRange }
   );
   return response.items || [];
+}
+
+/**
+ * Search for tracks
+ */
+export async function searchTracks(userId: string, query: string, limit = 20): Promise<SpotifyTrack[]> {
+  const response = await spotifyGet<{ tracks: { items: SpotifyTrack[] } }>(
+    userId,
+    '/search',
+    { q: query, type: 'track', limit }
+  );
+  return response.tracks.items;
 }
 
 /**

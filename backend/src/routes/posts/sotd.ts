@@ -23,13 +23,18 @@ router.post(
   authMiddleware,
   async (req: AuthRequest<{}, CreateSOTDResponse, CreateSOTDBody>, res: Response<CreateSOTDResponse>) => {
     try {
-    const { spotifyTrackId, caption } = req.body;
+      console.log('📝 Creating SOTD post...');
+      const { spotifyTrackId, caption } = req.body;
       const userId = req.user!.id;
 
-    if (!spotifyTrackId) {
-      res.status(400).json({ error: 'spotifyTrackId is required' } as any);
-      return;
-    }
+      console.log('  userId:', userId);
+      console.log('  spotifyTrackId:', spotifyTrackId);
+      console.log('  caption:', caption);
+
+      if (!spotifyTrackId) {
+        res.status(400).json({ error: 'spotifyTrackId is required' } as any);
+        return;
+      }
 
       // Ensure track is cached
       const trackId = await upsertTrackFromSpotify(spotifyTrackId, userId);
@@ -61,9 +66,12 @@ router.post(
         .single();
 
       if (postError || !post) {
+        console.error('❌ Failed to create post:', postError);
         res.status(500).json({ error: `Failed to create post: ${postError?.message}` } as any);
         return;
       }
+
+      console.log('✅ Post created successfully, ID:', post.id);
 
       // Get author profile
       const authorProfile = await getUserProfile(userId);

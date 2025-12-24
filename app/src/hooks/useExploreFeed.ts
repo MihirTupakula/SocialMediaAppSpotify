@@ -5,7 +5,7 @@ export function useExploreFeed() {
   return useQuery({
     queryKey: ['explore', 'feed'],
     queryFn: () => exploreApi.getFeed(),
-    staleTime: 60000, // 1 minute
+    staleTime: 0, // Always refetch to show latest posts
   });
 }
 

@@ -25,6 +25,7 @@ import userSearchRoutes from './routes/users/search';
 
 // Spotify action routes
 import spotifyActionsRoutes from './routes/spotify/actions';
+import spotifySearchRoutes from './routes/spotify/search';
 
 // Track routes
 import trackSnippetRoutes from './routes/track/snippet';
@@ -65,6 +66,7 @@ app.use('/api/posts/season', seasonRoutes);
 app.use('/api/reactions', reactionsRoutes);
 app.use('/api/friendships', friendshipsRoutes);
 app.use('/api/users', userSearchRoutes);
+app.use('/api/spotify/search', spotifySearchRoutes);
 app.use('/api/spotify', spotifyActionsRoutes);
 app.use('/api/track/snippet', trackSnippetRoutes);
 

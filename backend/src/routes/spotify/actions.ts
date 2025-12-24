@@ -15,7 +15,7 @@ import {
   addTracksToPlaylist,
   createPlaylist,
   getUserPlaylists,
-} from '../../services/spotify';
+} from '../../services/spotify-encrypted';
 import { upsertTrackFromSpotify } from '../../services/explore';
 
 const router = Router();

@@ -23,7 +23,7 @@ router.get('/search', authMiddleware, async (req: AuthRequest, res: Response) =>
     // Search users by username (case-insensitive)
     const { data: users, error } = await supabaseAdmin
       .from('users')
-      .select('id, username, avatar_url, email')
+      .select('id, username, avatar_url')
       .ilike('username', `%${query}%`)
       .neq('id', userId) // Exclude self
       .not('username', 'is', null)
