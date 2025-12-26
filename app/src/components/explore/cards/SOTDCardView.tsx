@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, Image, StyleSheet, Alert } from 'react-native';
+import { View, Text, Image, StyleSheet, Alert, TouchableOpacity } from 'react-native';
 import { SOTDCard, ReactionsSummary } from '@shared/types/api';
 import { Window } from '../../windows/Window';
 import { ReactionBar } from '../ReactionBar';
 import { TrackActions } from '../TrackActions';
 import { TagBadge } from '../TagBadge';
+import { CommentSection } from '../CommentSection';
 import { PlaylistSelectionModal } from '../../modals/PlaylistSelectionModal';
 import { colors, spacing, borderRadius, borderWidth, typography } from '../../../theme';
 import { useAudioPlayer } from '../../../hooks/useAudioPlayer';
@@ -16,7 +17,9 @@ interface SOTDCardViewProps {
 export function SOTDCardView({ card }: SOTDCardViewProps) {
 
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
+  const [showComments, setShowComments] = useState(false);
   const [reactions, setReactions] = useState<ReactionsSummary>(card.reactions);
+  const [commentCount, setCommentCount] = useState(card.commentCount);
 
   // Audio player hook for playing 30-second previews
   const { playSnippet, stopSnippet, isPlaying, currentTrackId } = useAudioPlayer();
@@ -109,6 +112,30 @@ export function SOTDCardView({ card }: SOTDCardViewProps) {
           targetId={card.postId}
           onUpdate={handleReactionsUpdate}
         />
+
+        {/* Comments Toggle */}
+        <TouchableOpacity
+          style={styles.commentsToggle}
+          onPress={() => setShowComments(!showComments)}
+          activeOpacity={0.7}
+        >
+          <Text style={styles.commentsIcon}>💬</Text>
+          <Text style={styles.commentsText}>
+            {commentCount} {commentCount === 1 ? 'comment' : 'comments'}
+          </Text>
+          <Text style={styles.commentsArrow}>{showComments ? '▲' : '▼'}</Text>
+        </TouchableOpacity>
+
+        {/* Comments Section */}
+        {showComments && (
+          <View style={styles.commentsContainer}>
+            <CommentSection
+              postId={card.postId}
+              initialCommentCount={commentCount}
+              onCommentAdded={() => setCommentCount(commentCount + 1)}
+            />
+          </View>
+        )}
       </View>
 
       {/* Playlist Selection Modal */}
@@ -182,6 +209,37 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.textMuted,
     marginTop: spacing.xs,
+  },
+  commentsToggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    backgroundColor: colors.windowBgAlt,
+    borderRadius: borderRadius.md,
+    borderWidth: borderWidth.thin,
+    borderColor: colors.borderLight,
+  },
+  commentsIcon: {
+    fontSize: 16,
+  },
+  commentsText: {
+    ...typography.bodySmall,
+    fontWeight: '600',
+    color: colors.textSecondary,
+    flex: 1,
+  },
+  commentsArrow: {
+    ...typography.bodySmall,
+    color: colors.textMuted,
+  },
+  commentsContainer: {
+    padding: spacing.md,
+    backgroundColor: colors.windowBgAlt,
+    borderRadius: borderRadius.md,
+    borderWidth: borderWidth.medium,
+    borderColor: colors.border,
   },
 });
 

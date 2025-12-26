@@ -111,6 +111,12 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
 
       const reactions = await getReactionsSummary('POST', post.id, userId);
 
+      // Get comment count
+      const { count: commentCount } = await supabaseAdmin
+        .from('comments')
+        .select('*', { count: 'exact', head: true })
+        .eq('post_id', post.id);
+
       const sotdCard = {
         id: `sotd-${post.id}`,
         type: 'SOTD',
@@ -121,6 +127,7 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
         caption: payload.caption || null,
         tag: payload.tag || null,
         reactions,
+        commentCount: commentCount || 0,
       } as SOTDCard;
 
       cards.push(sotdCard);

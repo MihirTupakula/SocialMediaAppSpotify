@@ -17,6 +17,9 @@ import seasonRoutes from './routes/posts/season';
 // Reaction routes
 import reactionsRoutes from './routes/reactions';
 
+// Comment routes
+import commentsRoutes from './routes/comments';
+
 // Friendship routes
 import friendshipsRoutes from './routes/friendships';
 
@@ -64,6 +67,7 @@ app.use('/api/explore/game-highlights', gameHighlightsRoutes);
 app.use('/api/posts/sotd', sotdRoutes);
 app.use('/api/posts/season', seasonRoutes);
 app.use('/api/reactions', reactionsRoutes);
+app.use('/api/comments', commentsRoutes);
 app.use('/api/friendships', friendshipsRoutes);
 app.use('/api/users', userSearchRoutes);
 app.use('/api/spotify/search', spotifySearchRoutes);

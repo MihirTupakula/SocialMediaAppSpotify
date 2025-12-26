@@ -113,6 +113,7 @@ router.post(
         caption: caption || null,
         tag: tag || null,
         reactions,
+        commentCount: 0, // New posts have 0 comments
       };
 
       res.json({ postId: post.id, post: sotdCard });

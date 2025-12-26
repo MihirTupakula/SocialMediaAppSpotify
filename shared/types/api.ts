@@ -64,6 +64,7 @@ export type SOTDCard = BaseCard & {
   caption: string | null;
   tag: SOTDTagId | null;
   reactions: ReactionsSummary;
+  commentCount: number;
 };
 
 export type SeasonCard = BaseCard & {
@@ -198,5 +199,32 @@ export type GetMyPlaylistsResponse = {
 // Snippets
 export type GetTrackSnippetResponse = {
   track: TrackSummary;
+};
+
+// Comments
+export type Comment = {
+  id: number;
+  postId: number;
+  author: UserSummary;
+  content: string;
+  createdAt: string;
+};
+
+export type CreateCommentBody = {
+  postId: number;
+  content: string;
+};
+
+export type CreateCommentResponse = {
+  comment: Comment;
+};
+
+export type GetCommentsResponse = {
+  comments: Comment[];
+  total: number;
+};
+
+export type DeleteCommentResponse = {
+  success: true;
 };
 
