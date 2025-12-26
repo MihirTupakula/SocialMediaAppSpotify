@@ -42,6 +42,7 @@ function trackToSummary(track: any): TrackSummary {
 router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExploreFeedResponse>) => {
   try {
     const userId = req.user!.id;
+    const filter = (req.query.filter as string) || 'global'; // Default to global
 
     // Sync recent plays for current user
     try {
@@ -50,9 +51,9 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
       console.error('Failed to sync recent plays:', error);
     }
 
-    // Get friend IDs (including self)
-    const friendIds = await getFriendIds(userId);
-    const allUserIds = [userId, ...friendIds];
+    // Get friend IDs (including self) - only needed for friends filter
+    const friendIds = filter === 'friends' ? await getFriendIds(userId) : [];
+    const allUserIds = filter === 'friends' ? [userId, ...friendIds] : [];
 
     const cards: ExploreCard[] = [];
 
@@ -60,17 +61,29 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
     const now = new Date().toISOString();
     const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString();
 
-    console.log('🔍 Fetching SOTD posts for userIds:', allUserIds);
+    console.log(`🔍 Fetching SOTD posts (filter: ${filter})`);
+    if (filter === 'friends') {
+      console.log('  For userIds:', allUserIds);
+    } else {
+      console.log('  For ALL users (global feed)');
+    }
     console.log('  Time range: from', twoDaysAgo, 'to', now);
 
-    const { data: sotdPosts } = await supabaseAdmin
+    // Build query based on filter
+    let query = supabaseAdmin
       .from('posts')
       .select('*, users(*)')
       .eq('type', 'SOTD')
-      .in('user_id', allUserIds)
       .gte('created_at', twoDaysAgo)
       .order('created_at', { ascending: false })
       .limit(10);
+
+    // Only filter by user_id if friends mode
+    if (filter === 'friends') {
+      query = query.in('user_id', allUserIds);
+    }
+
+    const { data: sotdPosts } = await query;
 
     console.log('  Found', sotdPosts?.length || 0, 'SOTD posts');
 

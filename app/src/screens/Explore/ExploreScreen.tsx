@@ -17,9 +17,10 @@ export function ExploreScreen() {
   const [showCreateSOTD, setShowCreateSOTD] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
   const [hasFetchedAfterPost, setHasFetchedAfterPost] = useState(false);
+  const [feedFilter, setFeedFilter] = useState<'global' | 'friends'>('global');
 
   const { data: storiesData, isLoading: storiesLoading, refetch: refetchStories } = useExploreStories();
-  const { data: feedData, isLoading: feedLoading, isFetching: feedFetching, refetch: refetchFeed } = useExploreFeed();
+  const { data: feedData, isLoading: feedLoading, isFetching: feedFetching, refetch: refetchFeed } = useExploreFeed(feedFilter);
 
   // Track when feed starts fetching after posting
   useEffect(() => {
@@ -74,6 +75,41 @@ export function ExploreScreen() {
             <Text style={styles.postingText}>Posting...</Text>
           </View>
         )}
+
+        {/* Feed Filter Toggle */}
+        <View style={styles.filterContainer}>
+          <TouchableOpacity
+            style={[
+              styles.filterButton,
+              feedFilter === 'global' && styles.filterButtonActive,
+            ]}
+            onPress={() => setFeedFilter('global')}
+            activeOpacity={0.7}
+          >
+            <Text style={[
+              styles.filterButtonText,
+              feedFilter === 'global' && styles.filterButtonTextActive,
+            ]}>
+              🌍 Everyone
+            </Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={[
+              styles.filterButton,
+              feedFilter === 'friends' && styles.filterButtonActive,
+            ]}
+            onPress={() => setFeedFilter('friends')}
+            activeOpacity={0.7}
+          >
+            <Text style={[
+              styles.filterButtonText,
+              feedFilter === 'friends' && styles.filterButtonTextActive,
+            ]}>
+              👥 Friends
+            </Text>
+          </TouchableOpacity>
+        </View>
 
         {/* Feed */}
         <ScrollView
@@ -194,6 +230,35 @@ const styles = StyleSheet.create({
   postingText: {
     ...typography.bodySmall,
     fontWeight: '600',
+    color: colors.textPrimary,
+  },
+  filterContainer: {
+    flexDirection: 'row',
+    gap: spacing.sm,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.md,
+  },
+  filterButton: {
+    flex: 1,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
+    borderRadius: borderRadius.md,
+    borderWidth: borderWidth.medium,
+    borderColor: colors.border,
+    backgroundColor: colors.windowBgAlt,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  filterButtonActive: {
+    backgroundColor: colors.accentYellow,
+    borderColor: colors.border,
+  },
+  filterButtonText: {
+    ...typography.bodySmall,
+    fontWeight: '600',
+    color: colors.textSecondary,
+  },
+  filterButtonTextActive: {
     color: colors.textPrimary,
   },
 });

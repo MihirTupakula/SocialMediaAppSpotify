@@ -7,8 +7,10 @@ export const exploreApi = {
     return response.data;
   },
 
-  getFeed: async (): Promise<GetExploreFeedResponse> => {
-    const response = await apiClient.instance.get('/api/explore/feed');
+  getFeed: async (filter: 'global' | 'friends' = 'global'): Promise<GetExploreFeedResponse> => {
+    const response = await apiClient.instance.get('/api/explore/feed', {
+      params: { filter },
+    });
     return response.data;
   },
 };
