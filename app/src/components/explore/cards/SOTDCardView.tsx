@@ -1,25 +1,28 @@
 import React, { useState } from 'react';
-import { View, Text, Image, StyleSheet } from 'react-native';
+import { View, Text, Image, StyleSheet, Alert } from 'react-native';
 import { SOTDCard, ReactionsSummary } from '@shared/types/api';
 import { Window } from '../../windows/Window';
 import { ReactionBar } from '../ReactionBar';
 import { TrackActions } from '../TrackActions';
+import { TagBadge } from '../TagBadge';
 import { PlaylistSelectionModal } from '../../modals/PlaylistSelectionModal';
 import { colors, spacing, borderRadius, borderWidth, typography } from '../../../theme';
+import { useAudioPlayer } from '../../../hooks/useAudioPlayer';
 
 interface SOTDCardViewProps {
   card: SOTDCard;
 }
 
 export function SOTDCardView({ card }: SOTDCardViewProps) {
-  console.log('🎵 Rendering SOTD card:', {
-    postId: card.postId,
-    trackName: card.track.name,
-    author: card.author.username,
-  });
 
   const [showPlaylistModal, setShowPlaylistModal] = useState(false);
   const [reactions, setReactions] = useState<ReactionsSummary>(card.reactions);
+
+  // Audio player hook for playing 30-second previews
+  const { playSnippet, stopSnippet, isPlaying, currentTrackId } = useAudioPlayer();
+
+  // Check if this specific track is currently playing
+  const isThisTrackPlaying = isPlaying && currentTrackId === card.track.id.toString();
 
   const handleSave = () => {
     setShowPlaylistModal(true);
@@ -27,6 +30,21 @@ export function SOTDCardView({ card }: SOTDCardViewProps) {
 
   const handleReactionsUpdate = (updatedReactions: ReactionsSummary) => {
     setReactions(updatedReactions);
+  };
+
+  const handlePlaySnippet = async () => {
+    if (isThisTrackPlaying) {
+      // Stop playback if this track is already playing
+      await stopSnippet();
+    } else {
+      // Play the preview URL (Deezer MP3)
+      if (card.track.previewUrl) {
+        await playSnippet(card.track.previewUrl, card.track.id.toString());
+      } else {
+        // No preview available
+        Alert.alert('Preview Unavailable', 'This track does not have a preview available.');
+      }
+    }
   };
 
   return (
@@ -40,13 +58,25 @@ export function SOTDCardView({ card }: SOTDCardViewProps) {
           <Text style={styles.postType}>Song of the Day</Text>
         </View>
 
+        {/* Tag */}
+        {card.tag && (
+          <View style={styles.tagRow}>
+            <TagBadge tagId={card.tag} />
+          </View>
+        )}
+
         {/* Track Info */}
         <View style={styles.trackRow}>
-          {card.track.albumArtUrl && (
+          {card.track.albumArtUrl ? (
             <Image
               source={{ uri: card.track.albumArtUrl }}
               style={styles.albumArt}
+              resizeMode="cover"
             />
+          ) : (
+            <View style={[styles.albumArt, styles.albumArtPlaceholder]}>
+              <Text style={styles.placeholderText}>🎵</Text>
+            </View>
           )}
           <View style={styles.trackInfo}>
             <Text style={styles.trackName} numberOfLines={1}>
@@ -66,7 +96,8 @@ export function SOTDCardView({ card }: SOTDCardViewProps) {
         {/* Actions */}
         <TrackActions
           track={card.track}
-          onPlaySnippet={() => {}}
+          onPlaySnippet={handlePlaySnippet}
+          isPlaying={isThisTrackPlaying}
           onSave={handleSave}
           onAddToPlaylist={() => {}} // Will be used for playlist modal later
         />
@@ -112,6 +143,9 @@ const styles = StyleSheet.create({
     ...typography.caption,
     color: colors.textMuted,
   },
+  tagRow: {
+    flexDirection: 'row',
+  },
   trackRow: {
     flexDirection: 'row',
     gap: spacing.md,
@@ -122,6 +156,14 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
     borderWidth: borderWidth.thin,
     borderColor: colors.border,
+  },
+  albumArtPlaceholder: {
+    backgroundColor: colors.windowBgAlt,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  placeholderText: {
+    fontSize: 32,
   },
   trackInfo: {
     flex: 1,

@@ -24,12 +24,13 @@ router.post(
   async (req: AuthRequest<{}, CreateSOTDResponse, CreateSOTDBody>, res: Response<CreateSOTDResponse>) => {
     try {
       console.log('📝 Creating SOTD post...');
-      const { spotifyTrackId, caption } = req.body;
+      const { spotifyTrackId, caption, tag } = req.body;
       const userId = req.user!.id;
 
       console.log('  userId:', userId);
       console.log('  spotifyTrackId:', spotifyTrackId);
       console.log('  caption:', caption);
+      console.log('  tag:', tag);
 
       if (!spotifyTrackId) {
         res.status(400).json({ error: 'spotifyTrackId is required' } as any);
@@ -60,6 +61,7 @@ router.post(
           payload: {
             spotifyTrackId,
             caption: caption || null,
+            tag: tag || null,
           },
         })
         .select()
@@ -103,14 +105,15 @@ router.post(
 
       const sotdCard: SOTDCard = {
         id: `sotd-${post.id}`,
-      type: 'SOTD',
+        type: 'SOTD',
         createdAt: post.created_at,
         postId: post.id,
         author,
         track: trackSummary,
-      caption: caption || null,
+        caption: caption || null,
+        tag: tag || null,
         reactions,
-    };
+      };
 
       res.json({ postId: post.id, post: sotdCard });
     } catch (error: any) {

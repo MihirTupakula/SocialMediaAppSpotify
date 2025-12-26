@@ -9,13 +9,14 @@ interface TrackActionsProps {
   onPlaySnippet: () => void;
   onSave: () => void;
   onAddToPlaylist: () => void;
+  isPlaying?: boolean;
 }
 
-export function TrackActions({ onPlaySnippet, onSave }: TrackActionsProps) {
+export function TrackActions({ onPlaySnippet, onSave, isPlaying = false }: TrackActionsProps) {
   return (
     <View style={styles.container}>
       <TouchableOpacity style={styles.iconButton} onPress={onPlaySnippet}>
-        <Text style={styles.icon}>▶</Text>
+        <Text style={styles.icon}>{isPlaying ? '⏸' : '▶'}</Text>
       </TouchableOpacity>
       <TouchableOpacity style={styles.iconButton} onPress={onSave}>
         <Text style={styles.icon}>💾</Text>

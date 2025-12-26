@@ -6,6 +6,7 @@ import {
   SpotifyTrack,
   SpotifyRecentlyPlayedItem,
 } from './spotify-encrypted';
+import { searchDeezerTrack } from './deezer';
 
 /**
  * Upsert a track from Spotify into the tracks table
@@ -30,17 +31,22 @@ export async function upsertTrackFromSpotify(spotifyTrackId: string, userId: str
     ? Math.floor(spotifyTrack.duration_ms * 0.4)
     : 60000;
 
+  // Fetch preview URL from Deezer
+  const artistName = spotifyTrack.artists.map((a) => a.name).join(', ');
+  const deezerResult = await searchDeezerTrack(spotifyTrack.name, artistName);
+  const previewUrl = deezerResult?.previewUrl || null;
+
   // Insert track
   const { data: newTrack, error } = await supabaseAdmin
     .from('tracks')
     .insert({
       spotify_track_id: spotifyTrackId,
       name: spotifyTrack.name,
-      artist_name: spotifyTrack.artists.map((a) => a.name).join(', '),
+      artist_name: artistName,
       album_name: spotifyTrack.album.name,
       album_art_url: spotifyTrack.album.images[0]?.url || null,
       duration_ms: spotifyTrack.duration_ms,
-      preview_url: spotifyTrack.preview_url,
+      preview_url: previewUrl, // Use Deezer MP3 preview instead of Spotify
       highlight_start_ms: highlightStartMs,
     })
     .select('id')

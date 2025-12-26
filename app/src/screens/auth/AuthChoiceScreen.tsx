@@ -61,6 +61,7 @@ const styles = StyleSheet.create({
   },
   window: {
     width: '100%',
+    flex: 0,
   },
   buttons: {
     gap: spacing.md,

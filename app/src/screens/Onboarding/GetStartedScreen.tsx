@@ -66,6 +66,7 @@ const styles = StyleSheet.create({
   },
   window: {
     marginBottom: spacing.xl,
+    flex: 0,
   },
   innerContent: {
     alignItems: 'center',

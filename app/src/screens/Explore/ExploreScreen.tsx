@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, Text } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { View, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, Text, Image } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Window } from '../../components/windows/Window';
 import { StoriesBar } from '../../components/explore/StoriesBar';
@@ -15,9 +15,30 @@ export function ExploreScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [selectedStory, setSelectedStory] = useState<FriendStory | null>(null);
   const [showCreateSOTD, setShowCreateSOTD] = useState(false);
+  const [isPosting, setIsPosting] = useState(false);
+  const [hasFetchedAfterPost, setHasFetchedAfterPost] = useState(false);
 
   const { data: storiesData, isLoading: storiesLoading, refetch: refetchStories } = useExploreStories();
-  const { data: feedData, isLoading: feedLoading, refetch: refetchFeed } = useExploreFeed();
+  const { data: feedData, isLoading: feedLoading, isFetching: feedFetching, refetch: refetchFeed } = useExploreFeed();
+
+  // Track when feed starts fetching after posting
+  useEffect(() => {
+    if (isPosting && feedFetching) {
+      setHasFetchedAfterPost(true);
+    }
+  }, [isPosting, feedFetching]);
+
+  // Hide posting banner when feed finishes fetching (only after it actually fetched)
+  useEffect(() => {
+    if (isPosting && hasFetchedAfterPost && !feedFetching && !feedLoading) {
+      // Feed has finished refetching, hide the banner
+      const timer = setTimeout(() => {
+        setIsPosting(false);
+        setHasFetchedAfterPost(false);
+      }, 500); // Keep banner visible for 500ms after fetch completes for better UX
+      return () => clearTimeout(timer);
+    }
+  }, [isPosting, hasFetchedAfterPost, feedFetching, feedLoading]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -46,6 +67,14 @@ export function ExploreScreen() {
       style={styles.container}
     >
       <Window title="Explore.exe" icon="🔍" style={styles.window}>
+        {/* Posting Indicator */}
+        {isPosting && (
+          <View style={styles.postingBanner}>
+            <ActivityIndicator size="small" color={colors.textPrimary} />
+            <Text style={styles.postingText}>Posting...</Text>
+          </View>
+        )}
+
         {/* Feed */}
         <ScrollView
           style={styles.feed}
@@ -85,6 +114,7 @@ export function ExploreScreen() {
         visible={showCreateSOTD}
         onClose={() => setShowCreateSOTD(false)}
         onSuccess={handleSOTDCreated}
+        onPostingStart={() => setIsPosting(true)}
       />
 
       {/* Floating Action Button */}
@@ -146,5 +176,24 @@ const styles = StyleSheet.create({
     fontSize: 32,
     color: colors.textPrimary,
     fontWeight: '700',
+  },
+  postingBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: spacing.xs,
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    marginHorizontal: spacing.md,
+    marginBottom: spacing.sm,
+    backgroundColor: colors.accentYellow,
+    borderRadius: borderRadius.md,
+    borderWidth: borderWidth.thin,
+    borderColor: colors.border,
+  },
+  postingText: {
+    ...typography.bodySmall,
+    fontWeight: '600',
+    color: colors.textPrimary,
   },
 });

@@ -13,23 +13,29 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { Window } from '../windows/Window';
 import { Y2KButton } from '../buttons/Y2KButton';
+import { TagSelector } from '../explore/TagSelector';
 import { spotifyApi, SpotifySearchTrack } from '../../api/spotify';
 import { postsApi } from '../../api/posts';
 import { colors, spacing, typography, borderRadius, borderWidth } from '../../theme';
+import { SOTDTagId } from '@shared/types/api';
 
 interface CreateSOTDModalProps {
   visible: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  onPostingStart?: () => void;
 }
 
-export function CreateSOTDModal({ visible, onClose, onSuccess }: CreateSOTDModalProps) {
+export function CreateSOTDModal({ visible, onClose, onSuccess, onPostingStart }: CreateSOTDModalProps) {
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<SpotifySearchTrack[]>([]);
   const [selectedTrack, setSelectedTrack] = useState<SpotifySearchTrack | null>(null);
   const [caption, setCaption] = useState('');
+  const [selectedTag, setSelectedTag] = useState<SOTDTagId | null>(null);
   const [isSearching, setIsSearching] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -66,21 +72,31 @@ export function CreateSOTDModal({ visible, onClose, onSuccess }: CreateSOTDModal
 
     try {
       setIsSubmitting(true);
+      onPostingStart?.();
+
       await postsApi.createSOTD({
         spotifyTrackId: selectedTrack.id,
         caption: caption.trim() || undefined,
+        tag: selectedTag || undefined,
       });
-
-      Alert.alert('Success!', 'Your Song of the Day has been posted');
 
       // Reset form
       setSelectedTrack(null);
       setCaption('');
+      setSelectedTag(null);
       setSearchQuery('');
       setSearchResults([]);
 
-      onSuccess?.();
+      // Close modal immediately
       onClose();
+
+      // Show success message
+      Alert.alert('Success!', 'Your Song of the Day has been posted');
+
+      // Invalidate and refetch feed in background (don't await)
+      queryClient.invalidateQueries({ queryKey: ['explore', 'feed'] });
+
+      onSuccess?.();
     } catch (error: any) {
       console.error('Error creating SOTD:', error);
       Alert.alert('Error', error.message || 'Failed to create post');
@@ -92,6 +108,7 @@ export function CreateSOTDModal({ visible, onClose, onSuccess }: CreateSOTDModal
   const handleClose = () => {
     setSelectedTrack(null);
     setCaption('');
+    setSelectedTag(null);
     setSearchQuery('');
     setSearchResults([]);
     onClose();
@@ -131,6 +148,12 @@ export function CreateSOTDModal({ visible, onClose, onSuccess }: CreateSOTDModal
                       <Text style={styles.removeButton}>✕</Text>
                     </TouchableOpacity>
                   </View>
+
+                  {/* Tag Selector */}
+                  <TagSelector
+                    selectedTag={selectedTag}
+                    onSelectTag={setSelectedTag}
+                  />
 
                   {/* Caption Input */}
                   <TextInput

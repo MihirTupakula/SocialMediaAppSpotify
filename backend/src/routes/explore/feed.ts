@@ -119,6 +119,7 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
         author: authorSummary,
         track: trackToSummary(track),
         caption: payload.caption || null,
+        tag: payload.tag || null,
         reactions,
       } as SOTDCard;
 

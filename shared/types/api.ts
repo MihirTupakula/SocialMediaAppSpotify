@@ -1,5 +1,8 @@
 // Shared API Types
 
+// SOTD Tags
+export type SOTDTagId = 'gym' | 'work' | 'sleep' | 'roadtrip' | 'party' | 'study' | 'chill' | 'feels' | 'morning' | 'night';
+
 export type UserSummary = {
   id: string;
   displayName: string | null;
@@ -59,6 +62,7 @@ export type SOTDCard = BaseCard & {
   author: UserSummary;
   track: TrackSummary;
   caption: string | null;
+  tag: SOTDTagId | null;
   reactions: ReactionsSummary;
 };
 
@@ -107,6 +111,7 @@ export type GetExploreFeedResponse = {
 export type CreateSOTDBody = {
   spotifyTrackId: string;
   caption?: string;
+  tag?: SOTDTagId;
 };
 
 export type CreateSOTDResponse = {
