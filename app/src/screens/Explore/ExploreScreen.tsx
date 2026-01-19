@@ -1,6 +1,25 @@
-import React, { useState, useEffect } from 'react';
-import { View, StyleSheet, ScrollView, RefreshControl, ActivityIndicator, TouchableOpacity, Text, Image } from 'react-native';
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  View, 
+  StyleSheet, 
+  ScrollView, 
+  RefreshControl, 
+  ActivityIndicator, 
+  TouchableOpacity, 
+  Text,
+  NativeScrollEvent,
+  NativeSyntheticEvent,
+} from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+  Easing,
+  interpolate,
+  Extrapolate,
+} from 'react-native-reanimated';
 import { Window } from '../../components/windows/Window';
 import { StoriesBar } from '../../components/explore/StoriesBar';
 import { ExploreCardView } from '../../components/explore/ExploreCardView';
@@ -12,15 +31,25 @@ import { FriendStory, ExploreCard } from '@shared/types/api';
 import { colors, spacing, borderRadius, borderWidth, typography } from '../../theme';
 
 export function ExploreScreen() {
+  const insets = useSafeAreaInsets();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedStory, setSelectedStory] = useState<FriendStory | null>(null);
   const [showCreateSOTD, setShowCreateSOTD] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
   const [hasFetchedAfterPost, setHasFetchedAfterPost] = useState(false);
-  const [feedFilter, setFeedFilter] = useState<'global' | 'friends'>('global');
 
   const { data: storiesData, isLoading: storiesLoading, refetch: refetchStories } = useExploreStories();
-  const { data: feedData, isLoading: feedLoading, isFetching: feedFetching, refetch: refetchFeed } = useExploreFeed(feedFilter);
+  const { data: feedData, isLoading: feedLoading, isFetching: feedFetching, refetch: refetchFeed } = useExploreFeed('global'); // Always use 'global'
+
+  // Scroll tracking for FAB animation
+  const scrollY = useSharedValue(0);
+  const lastScrollY = useRef(0);
+  const fabTranslateY = useSharedValue(0);
+  
+  // Constants
+  const FAB_HEIGHT = 60;
+  const SCROLL_THRESHOLD = 5; // Minimum scroll delta to trigger animation
+  const FAB_HIDE_DISTANCE = FAB_HEIGHT + 20; // Distance to hide FAB
 
   // Track when feed starts fetching after posting
   useEffect(() => {
@@ -51,8 +80,57 @@ export function ExploreScreen() {
     await refetchFeed();
   };
 
+  // Handle scroll events
+  const handleScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+    const currentScrollY = event.nativeEvent.contentOffset.y;
+    const scrollDelta = currentScrollY - lastScrollY.current;
+    
+    // Update scroll position
+    scrollY.value = currentScrollY;
+    
+    // Determine scroll direction and animate FAB
+    if (Math.abs(scrollDelta) > SCROLL_THRESHOLD) {
+      if (scrollDelta > 0 && currentScrollY > 50) {
+        // Scrolling down - hide FAB
+        fabTranslateY.value = withTiming(FAB_HIDE_DISTANCE, {
+          duration: 250,
+          easing: Easing.out(Easing.ease),
+        });
+      } else if (scrollDelta < 0) {
+        // Scrolling up - show FAB
+        fabTranslateY.value = withTiming(0, {
+          duration: 250,
+          easing: Easing.out(Easing.ease),
+        });
+      }
+    }
+    
+    lastScrollY.current = currentScrollY;
+  };
+
+  // Animated style for FAB
+  const fabAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [
+        {
+          translateY: fabTranslateY.value,
+        },
+      ],
+      opacity: interpolate(
+        fabTranslateY.value,
+        [0, FAB_HIDE_DISTANCE],
+        [1, 0],
+        Extrapolate.CLAMP
+      ),
+    };
+  });
+
   const stories = storiesData?.stories || [];
   const cards = feedData?.cards || [];
+
+  // Calculate FAB position - middle between old (10) and new (insets.bottom + tabBarHeight + 8)
+  const tabBarHeight = 52; // Match MainNavigator tabBarStyle.height
+  const fabBottomOffset = 35; // Middle position
 
   // Debug logging
   console.log('🔍 ExploreScreen render:', {
@@ -65,7 +143,12 @@ export function ExploreScreen() {
   return (
     <LinearGradient
       colors={[colors.backgroundGradient.start, colors.backgroundGradient.middle, colors.backgroundGradient.end]}
-      style={styles.container}
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top, // Safe area for notch/status bar
+        }
+      ]}
     >
       <Window title="Explore.exe" icon="🔍" style={styles.window}>
         {/* Posting Indicator */}
@@ -76,45 +159,12 @@ export function ExploreScreen() {
           </View>
         )}
 
-        {/* Feed Filter Toggle */}
-        <View style={styles.filterContainer}>
-          <TouchableOpacity
-            style={[
-              styles.filterButton,
-              feedFilter === 'global' && styles.filterButtonActive,
-            ]}
-            onPress={() => setFeedFilter('global')}
-            activeOpacity={0.7}
-          >
-            <Text style={[
-              styles.filterButtonText,
-              feedFilter === 'global' && styles.filterButtonTextActive,
-            ]}>
-              🌍 Everyone
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[
-              styles.filterButton,
-              feedFilter === 'friends' && styles.filterButtonActive,
-            ]}
-            onPress={() => setFeedFilter('friends')}
-            activeOpacity={0.7}
-          >
-            <Text style={[
-              styles.filterButtonText,
-              feedFilter === 'friends' && styles.filterButtonTextActive,
-            ]}>
-              👥 Friends
-            </Text>
-          </TouchableOpacity>
-        </View>
-
         {/* Feed */}
         <ScrollView
           style={styles.feed}
           contentContainerStyle={styles.feedContent}
+          onScroll={handleScroll}
+          scrollEventThrottle={16} // 60fps
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -153,14 +203,22 @@ export function ExploreScreen() {
         onPostingStart={() => setIsPosting(true)}
       />
 
-      {/* Floating Action Button */}
-      <TouchableOpacity
-        style={styles.fab}
-        onPress={() => setShowCreateSOTD(true)}
-        activeOpacity={0.8}
+      {/* Floating Action Button - animated based on scroll */}
+      <Animated.View
+        style={[
+          styles.fab,
+          { bottom: fabBottomOffset },
+          fabAnimatedStyle,
+        ]}
       >
-        <Text style={styles.fabIcon}>+</Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          onPress={() => setShowCreateSOTD(true)}
+          activeOpacity={0.8}
+          style={styles.fabTouchable}
+        >
+          <Text style={styles.fabIcon}>+</Text>
+        </TouchableOpacity>
+      </Animated.View>
     </LinearGradient>
   );
 }
@@ -172,6 +230,7 @@ const styles = StyleSheet.create({
   window: {
     flex: 1,
     margin: spacing.md,
+    marginTop: 0, // No top margin, safe area padding handles it
   },
   loadingContainer: {
     padding: spacing.xl,
@@ -190,13 +249,12 @@ const styles = StyleSheet.create({
   },
   fab: {
     position: 'absolute',
-    bottom: 10,
     left: '50%',
     marginLeft: -30, // Half of width to center
     width: 60,
     height: 60,
     borderRadius: borderRadius.pill,
-    backgroundColor: colors.accentPink,
+    backgroundColor: colors.accentYellow,
     borderWidth: borderWidth.thick,
     borderColor: colors.border,
     justifyContent: 'center',
@@ -206,6 +264,13 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.3,
     shadowRadius: 4,
     elevation: 8,
+    zIndex: 1000, // Ensure FAB is above other content
+  },
+  fabTouchable: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   fabIcon: {
     ...typography.titleLarge,
@@ -230,35 +295,6 @@ const styles = StyleSheet.create({
   postingText: {
     ...typography.bodySmall,
     fontWeight: '600',
-    color: colors.textPrimary,
-  },
-  filterContainer: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginHorizontal: spacing.md,
-    marginBottom: spacing.md,
-  },
-  filterButton: {
-    flex: 1,
-    paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: borderWidth.medium,
-    borderColor: colors.border,
-    backgroundColor: colors.windowBgAlt,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  filterButtonActive: {
-    backgroundColor: colors.accentYellow,
-    borderColor: colors.border,
-  },
-  filterButtonText: {
-    ...typography.bodySmall,
-    fontWeight: '600',
-    color: colors.textSecondary,
-  },
-  filterButtonTextActive: {
     color: colors.textPrimary,
   },
 });

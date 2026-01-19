@@ -263,7 +263,8 @@ export async function ensureValidAccessToken(userId: string): Promise<string> {
   const account = await getSpotifyAccountForUser(userId);
   
   if (!account) {
-    throw new Error('No Spotify account linked');
+    console.error(`❌ No Spotify account found for user ${userId}`);
+    throw new Error('No Spotify account linked. Please connect your Spotify account first.');
   }
 
   // Get expiration time (prefer token_expires_at, fallback to expires_at)
@@ -353,9 +354,29 @@ async function getSpotifyClient(userId: string): Promise<AxiosInstance> {
  * Generic GET request to Spotify API
  */
 export async function spotifyGet<T>(userId: string, path: string, params?: Record<string, any>): Promise<T> {
-  const client = await getSpotifyClient(userId);
-  const response = await client.get(path, { params });
-  return response.data;
+  try {
+    const client = await getSpotifyClient(userId);
+    const response = await client.get(path, { params });
+    return response.data;
+  } catch (error: any) {
+    // Handle 401 Unauthorized from Spotify API
+    if (error.response?.status === 401) {
+      console.error(`Spotify API 401 error for user ${userId}:`, error.response?.data);
+      
+      // Check if user has Spotify account
+      const account = await getSpotifyAccountForUser(userId);
+      if (!account) {
+        throw new Error('No Spotify account linked. Please connect your Spotify account first.');
+      }
+      
+      // Token might be invalid - the token refresh should have happened in getSpotifyClient
+      // If we still get 401, the refresh token is likely invalid
+      throw new Error('Spotify authentication failed. Please reconnect your Spotify account.');
+    }
+    
+    // Re-throw other errors (including "No Spotify account linked" from ensureValidAccessToken)
+    throw error;
+  }
 }
 
 /**

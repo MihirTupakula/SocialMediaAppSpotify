@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Window } from '../../components/windows/Window';
 import { Y2KButton } from '../../components/buttons/Y2KButton';
 import { FriendSearchModal } from '../../components/modals/FriendSearchModal';
@@ -8,13 +9,19 @@ import { useAuth } from '../../hooks/useAuth';
 import { colors, spacing, typography } from '../../theme';
 
 export function ProfileScreen() {
+  const insets = useSafeAreaInsets();
   const { supabaseUser, logout } = useAuth();
   const [showFriendSearch, setShowFriendSearch] = useState(false);
 
   return (
     <LinearGradient
       colors={[colors.backgroundGradient.start, colors.backgroundGradient.middle, colors.backgroundGradient.end]}
-      style={styles.container}
+      style={[
+        styles.container,
+        {
+          paddingTop: insets.top, // Safe area for notch/status bar
+        }
+      ]}
     >
       <Window title="Profile.exe" icon="👤" style={styles.window}>
         <View style={styles.content}>
@@ -67,6 +74,7 @@ const styles = StyleSheet.create({
   window: {
     flex: 1,
     margin: spacing.md,
+    marginTop: 0, // No top margin, safe area padding handles it
   },
   content: {
     padding: spacing.lg,

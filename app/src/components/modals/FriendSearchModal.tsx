@@ -209,7 +209,7 @@ export function FriendSearchModal({ visible, onClose }: FriendSearchModalProps) 
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={handleClose}>
       <View style={styles.modalOverlay}>
         <View style={styles.modalContent}>
-          <Window title="Find Friends.exe" icon="👥" style={styles.window}>
+          <Window title="Find Friends.exe" icon="👥" style={styles.window} onClose={handleClose}>
             <View style={styles.content}>
               {/* Search Section */}
               <View style={styles.section}>
@@ -261,9 +261,6 @@ export function FriendSearchModal({ visible, onClose }: FriendSearchModalProps) 
                   />
                 </View>
               )}
-
-              {/* Close Button */}
-              <Y2KButton title="Close" onPress={handleClose} variant="secondary" />
             </View>
           </Window>
         </View>

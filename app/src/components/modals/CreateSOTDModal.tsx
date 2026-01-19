@@ -126,7 +126,7 @@ export function CreateSOTDModal({ visible, onClose, onSuccess, onPostingStart }:
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <View style={styles.modalContent}>
-          <Window title="Create SOTD.exe" icon="🎵" style={styles.window}>
+          <Window title="Create SOTD.exe" icon="🎵" style={styles.window} onClose={handleClose}>
             <View style={styles.content}>
               {/* Selected Track Display */}
               {selectedTrack ? (
@@ -228,14 +228,6 @@ export function CreateSOTDModal({ visible, onClose, onSuccess, onPostingStart }:
                   )}
                 </>
               )}
-
-              {/* Cancel Button */}
-              <Y2KButton
-                title="Cancel"
-                onPress={handleClose}
-                variant="secondary"
-                style={styles.cancelButton}
-              />
             </View>
           </Window>
         </View>
@@ -360,8 +352,5 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     minHeight: 80,
     textAlignVertical: 'top',
-  },
-  cancelButton: {
-    marginTop: spacing.sm,
   },
 });
