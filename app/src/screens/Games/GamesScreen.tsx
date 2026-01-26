@@ -43,6 +43,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: spacing.xl,
+    paddingBottom: 90, // Account for taller navigation bar
   },
   emoji: {
     fontSize: 64,

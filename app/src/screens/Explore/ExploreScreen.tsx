@@ -129,8 +129,8 @@ export function ExploreScreen() {
   const cards = feedData?.cards || [];
 
   // Calculate FAB position - middle between old (10) and new (insets.bottom + tabBarHeight + 8)
-  const tabBarHeight = 52; // Match MainNavigator tabBarStyle.height
-  const fabBottomOffset = 35; // Middle position
+  const tabBarHeight = 70; // Match MainNavigator tabBarStyle.height
+  const fabBottomOffset = insets.bottom + tabBarHeight + 8; // Position above navigation bar
 
   // Debug logging
   console.log('🔍 ExploreScreen render:', {
@@ -162,7 +162,10 @@ export function ExploreScreen() {
         {/* Feed */}
         <ScrollView
           style={styles.feed}
-          contentContainerStyle={styles.feedContent}
+          contentContainerStyle={[
+            styles.feedContent,
+            { paddingBottom: insets.bottom + 90 }, // Account for taller navigation bar + safe area
+          ]}
           onScroll={handleScroll}
           scrollEventThrottle={16} // 60fps
           refreshControl={

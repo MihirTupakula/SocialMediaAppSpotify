@@ -26,6 +26,9 @@ import friendshipsRoutes from './routes/friendships';
 // User routes
 import userSearchRoutes from './routes/users/search';
 
+// Profile routes
+import profileRoutes from './routes/profile';
+
 // Spotify action routes (library/playlist features)
 import spotifyActionsRoutes from './routes/spotify/actions';
 // Note: Spotify playback route removed - using Deezer/iTunes previews only
@@ -73,6 +76,7 @@ app.use('/api/reactions', reactionsRoutes);
 app.use('/api/comments', commentsRoutes);
 app.use('/api/friendships', friendshipsRoutes);
 app.use('/api/users', userSearchRoutes);
+app.use('/api/profile', profileRoutes);
 app.use('/api/music/search', musicSearchRoutes); // iTunes search (no auth required)
 app.use('/api/spotify', spotifyActionsRoutes); // Spotify library/playlist features
 app.use('/api/track/snippet', trackSnippetRoutes);
