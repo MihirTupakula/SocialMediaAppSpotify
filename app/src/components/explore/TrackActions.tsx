@@ -1,7 +1,6 @@
 import React from 'react';
-import { View, TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { View, TouchableOpacity, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { TrackSummary } from '@shared/types/api';
-import { Y2KButton } from '../buttons/Y2KButton';
 import { colors, spacing } from '../../theme';
 
 interface TrackActionsProps {
@@ -10,13 +9,22 @@ interface TrackActionsProps {
   onSave: () => void;
   onAddToPlaylist: () => void;
   isPlaying?: boolean;
+  isLoading?: boolean;
 }
 
-export function TrackActions({ onPlaySnippet, onSave, isPlaying = false }: TrackActionsProps) {
+export function TrackActions({ onPlaySnippet, onSave, isPlaying = false, isLoading = false }: TrackActionsProps) {
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.iconButton} onPress={onPlaySnippet}>
-        <Text style={styles.icon}>{isPlaying ? '⏸' : '▶'}</Text>
+      <TouchableOpacity 
+        style={styles.iconButton} 
+        onPress={onPlaySnippet}
+        disabled={isLoading}
+      >
+        {isLoading ? (
+          <ActivityIndicator size="small" color={colors.textPrimary} />
+        ) : (
+          <Text style={styles.icon}>{isPlaying ? '⏸' : '▶'}</Text>
+        )}
       </TouchableOpacity>
       <TouchableOpacity style={styles.iconButton} onPress={onSave}>
         <Text style={styles.icon}>💾</Text>

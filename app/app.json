@@ -17,7 +17,8 @@
       "bundleIdentifier": "com.anishb123.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
-      }
+      },
+      "appleTeamId": "N9UND462Q6"
     },
     "android": {
       "adaptiveIcon": {

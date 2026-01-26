@@ -12,14 +12,21 @@ export type UserSummary = {
 
 export type TrackSummary = {
   id: number;
-  spotifyTrackId: string;
+  spotifyTrackId: string | null; // Can be null if no Spotify match found
   name: string;
   artistName: string;
   albumName: string | null;
   albumArtUrl: string | null;
   durationMs: number | null;
+  // iTunes preview URL (30s AAC) - primary preview source
   previewUrl: string | null;
+  // Deprecated fields (kept for backward compatibility)
+  spotifyPreviewUrl?: string | null;
   highlightStartMs: number | null;
+  // New iTunes fields
+  itunesTrackId?: string | null;
+  itunesPreviewUrl?: string | null;
+  itunesArtworkUrl?: string | null;
 };
 
 export type ReactionsSummary = {
@@ -110,7 +117,19 @@ export type GetExploreFeedResponse = {
 
 // Posts (Creation)
 export type CreateSOTDBody = {
-  spotifyTrackId: string;
+  // Either provide itunesTrackId (new way) or spotifyTrackId (legacy)
+  itunesTrackId?: string;
+  spotifyTrackId?: string; // Legacy - kept for backward compatibility
+  // iTunes track data (required when using itunesTrackId)
+  trackData?: {
+    name: string;
+    artistName: string;
+    albumName: string;
+    previewUrl: string;
+    artworkUrl: string;
+    durationMs: number;
+    genre?: string;
+  };
   caption?: string;
   tag?: SOTDTagId;
 };

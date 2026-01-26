@@ -20,18 +20,25 @@ const router = Router();
 
 /**
  * Helper to convert DB track to TrackSummary
+ * Prioritizes iTunes preview URL over legacy Deezer preview
  */
 function trackToSummary(track: any): TrackSummary {
   return {
     id: track.id,
-    spotifyTrackId: track.spotify_track_id,
+    spotifyTrackId: track.spotify_track_id || null,
     name: track.name,
     artistName: track.artist_name,
     albumName: track.album_name,
-    albumArtUrl: track.album_art_url,
+    // Prefer iTunes artwork, fallback to existing
+    albumArtUrl: track.itunes_artwork_url || track.album_art_url,
     durationMs: track.duration_ms,
-    previewUrl: track.preview_url,
+    // Primary preview URL: iTunes > Deezer (legacy)
+    previewUrl: track.itunes_preview_url || track.preview_url,
     highlightStartMs: track.highlight_start_ms,
+    // iTunes-specific fields
+    itunesTrackId: track.itunes_track_id || null,
+    itunesPreviewUrl: track.itunes_preview_url || null,
+    itunesArtworkUrl: track.itunes_artwork_url || null,
   };
 }
 
@@ -91,22 +98,36 @@ router.get('/', authMiddleware, async (req: AuthRequest, res: Response<GetExplor
       console.log('  Processing post ID:', post.id);
       const author = post.users as any;
       const payload = post.payload as any;
+      const itunesTrackId = payload.itunesTrackId;
       const spotifyTrackId = payload.spotifyTrackId;
 
+      console.log('    itunesTrackId:', itunesTrackId);
       console.log('    spotifyTrackId:', spotifyTrackId);
       console.log('    author:', author?.username);
 
-      if (!spotifyTrackId) {
-        console.log('    ❌ Skipped: No spotifyTrackId');
+      if (!itunesTrackId && !spotifyTrackId) {
+        console.log('    ❌ Skipped: No track ID');
         continue;
       }
 
-      // Fetch track by spotify_track_id
-      const { data: track } = await supabaseAdmin
-        .from('tracks')
-        .select('*')
-        .eq('spotify_track_id', spotifyTrackId)
-        .single();
+      // Fetch track - try iTunes ID first, then Spotify ID
+      let track: any = null;
+      if (itunesTrackId) {
+        const { data } = await supabaseAdmin
+          .from('tracks')
+          .select('*')
+          .eq('itunes_track_id', itunesTrackId)
+          .single();
+        track = data;
+      }
+      if (!track && spotifyTrackId) {
+        const { data } = await supabaseAdmin
+          .from('tracks')
+          .select('*')
+          .eq('spotify_track_id', spotifyTrackId)
+          .single();
+        track = data;
+      }
 
       console.log('    track found:', !!track);
 

@@ -17,7 +17,7 @@ import type { SpotifyPlaylistSummary } from '@shared/types/api';
 interface PlaylistSelectionModalProps {
   visible: boolean;
   onClose: () => void;
-  trackId: string;
+  trackId: string | null; // Spotify track ID, can be null for iTunes-only tracks
   trackName: string;
 }
 
@@ -31,11 +31,14 @@ export function PlaylistSelectionModal({
   const [loading, setLoading] = useState(false);
   const [adding, setAdding] = useState(false);
 
+  // Check if Spotify features are available
+  const hasSpotifyTrackId = !!trackId && trackId.length > 0;
+
   useEffect(() => {
-    if (visible) {
+    if (visible && hasSpotifyTrackId) {
       loadPlaylists();
     }
-  }, [visible]);
+  }, [visible, hasSpotifyTrackId]);
 
   const loadPlaylists = async () => {
     try {
@@ -44,14 +47,14 @@ export function PlaylistSelectionModal({
       setPlaylists(response.playlists);
     } catch (error: any) {
       console.error('Error loading playlists:', error);
-      Alert.alert('Error', 'Failed to load playlists');
+      Alert.alert('Error', 'Failed to load playlists. Make sure you have connected your Spotify account.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleSaveToLikedSongs = async () => {
-    if (adding) return;
+    if (adding || !trackId) return;
 
     try {
       setAdding(true);
@@ -67,7 +70,7 @@ export function PlaylistSelectionModal({
   };
 
   const handleAddToPlaylist = async (playlistId: string, playlistName: string) => {
-    if (adding) return;
+    if (adding || !trackId) return;
 
     try {
       setAdding(true);
@@ -84,6 +87,27 @@ export function PlaylistSelectionModal({
       setAdding(false);
     }
   };
+
+  // Show unavailable message if track doesn't have Spotify ID
+  if (!hasSpotifyTrackId) {
+    return (
+      <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Window title="Save to Spotify" icon="💾" onClose={onClose} style={styles.window}>
+              <View style={styles.unavailableContent}>
+                <Text style={styles.unavailableIcon}>🎵</Text>
+                <Text style={styles.unavailableTitle}>Not Available on Spotify</Text>
+                <Text style={styles.unavailableText}>
+                  "{trackName}" doesn't have a Spotify match, so it can't be saved to your Spotify library.
+                </Text>
+              </View>
+            </Window>
+          </View>
+        </View>
+      </Modal>
+    );
+  }
 
   return (
     <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
@@ -206,5 +230,26 @@ const styles = StyleSheet.create({
   playlistMeta: {
     ...typography.caption,
     color: colors.textMuted,
+  },
+  unavailableContent: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: spacing.xl,
+  },
+  unavailableIcon: {
+    fontSize: 48,
+    marginBottom: spacing.md,
+  },
+  unavailableTitle: {
+    ...typography.titleSmall,
+    color: colors.textPrimary,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
+  unavailableText: {
+    ...typography.bodyMedium,
+    color: colors.textSecondary,
+    textAlign: 'center',
   },
 });

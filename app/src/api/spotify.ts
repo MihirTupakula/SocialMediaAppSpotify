@@ -1,3 +1,12 @@
+/**
+ * Spotify API Client
+ * 
+ * For Spotify library and playlist features only.
+ * Song search has been migrated to iTunes (see musicApi).
+ * 
+ * Requires Spotify authentication for all methods.
+ */
+
 import { apiClient } from './client';
 import {
   SaveTrackBody,
@@ -9,6 +18,8 @@ import {
   GetMyPlaylistsResponse,
 } from '@shared/types/api';
 
+// Note: SpotifySearchTrack type kept for backward compatibility only
+// Use MusicTrack from ./music.ts for search
 export interface SpotifySearchTrack {
   id: string;
   name: string;
@@ -21,36 +32,37 @@ export interface SpotifySearchTrack {
   preview_url: string | null;
 }
 
-export interface SearchTracksResponse {
-  tracks: SpotifySearchTrack[];
-}
-
 export const spotifyApi = {
-  searchTracks: async (query: string, limit = 20): Promise<SearchTracksResponse> => {
-    const response = await apiClient.instance.get('/api/spotify/search', {
-      params: { q: query, limit },
-    });
-    return response.data;
-  },
-
+  /**
+   * Save a track to user's Spotify library
+   * Requires the track to have a spotifyTrackId
+   */
   saveTrack: async (body: SaveTrackBody): Promise<SaveTrackResponse> => {
     const response = await apiClient.instance.post('/api/spotify/save-track', body);
     return response.data;
   },
 
+  /**
+   * Add track(s) to a Spotify playlist
+   */
   addToPlaylist: async (body: AddToPlaylistBody): Promise<AddToPlaylistResponse> => {
     const response = await apiClient.instance.post('/api/spotify/add-to-playlist', body);
     return response.data;
   },
 
+  /**
+   * Create a new Spotify playlist with tracks
+   */
   createPlaylist: async (body: CreatePlaylistBody): Promise<CreatePlaylistResponse> => {
     const response = await apiClient.instance.post('/api/spotify/create-playlist', body);
     return response.data;
   },
 
+  /**
+   * Get user's Spotify playlists
+   */
   getMyPlaylists: async (): Promise<GetMyPlaylistsResponse> => {
     const response = await apiClient.instance.get('/api/spotify/me/playlists');
     return response.data;
   },
 };
-

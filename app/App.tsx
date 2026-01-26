@@ -4,6 +4,7 @@ import { Linking, Alert } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { AudioPlayerProvider } from './src/contexts/AudioPlayerContext';
 import RootNavigator from './src/navigation/RootNavigator';
 import { apiClient } from './src/api/client';
 import * as SecureStore from 'expo-secure-store';
@@ -72,8 +73,10 @@ export default function App() {
     <SafeAreaProvider>
       <GestureHandlerRootView style={{ flex: 1 }}>
         <QueryClientProvider client={queryClient}>
-          <AppContent />
-          <StatusBar style="light" />
+          <AudioPlayerProvider>
+            <AppContent />
+            <StatusBar style="light" />
+          </AudioPlayerProvider>
         </QueryClientProvider>
       </GestureHandlerRootView>
     </SafeAreaProvider>

@@ -1,10 +1,11 @@
-import React from 'react';
-import { View, Text, Image, StyleSheet, Modal, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState } from 'react';
+import { View, Text, Image, StyleSheet, Modal, ScrollView, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { FriendStory, StoryTrack } from '@shared/types/api';
 import { Window } from '../windows/Window';
 import { TrackActions } from '../explore/TrackActions';
 import { ReactionBar } from '../explore/ReactionBar';
-import { useAudioPlayer } from '../../hooks/useAudioPlayer';
+import { useAudioPlayer } from '../../contexts/AudioPlayerContext';
+import { trackApi } from '../../api/track';
 import { colors, spacing, borderRadius, borderWidth, typography } from '../../theme';
 
 interface FriendListeningModalProps {
@@ -14,11 +15,90 @@ interface FriendListeningModalProps {
 }
 
 export function FriendListeningModal({ story, visible, onClose }: FriendListeningModalProps) {
-  const { playSnippet, isPlaying, currentTrackId } = useAudioPlayer();
+  const { toggle, isPlaying, currentTrackId, isLoading } = useAudioPlayer();
+  const [loadingTrackId, setLoadingTrackId] = useState<number | null>(null);
 
-  const handlePlaySnippet = (track: StoryTrack) => {
-    playSnippet(track.previewUrl, track.id.toString(), track.highlightStartMs || undefined);
+  const handlePlaySnippet = async (track: StoryTrack) => {
+    const trackId = track.id.toString();
+    const t0 = Date.now();
+    
+    console.log('[FriendModal] PLAY_TAPPED', {
+      ts: Date.now(),
+      trackId,
+      trackName: track.name,
+      isCurrentlyPlaying: isPlaying && currentTrackId === trackId,
+    });
+
+    // If already playing this track, just toggle pause/resume
+    if (currentTrackId === trackId) {
+      const result = await toggle(trackId, '');
+      console.log('[FriendModal] TOGGLE_EXISTING', { trackId, result });
+      return;
+    }
+
+    try {
+      setLoadingTrackId(track.id);
+      
+      // Fetch snippet to get preview URL
+      console.log('[FriendModal] SNIPPET_REQUEST_START', { trackId, ts: Date.now() });
+      
+      const snippetResponse = await trackApi.getSnippet(trackId);
+      const trackData = snippetResponse.track;
+      
+      console.log('[FriendModal] SNIPPET_RESPONSE_OK', {
+        trackId,
+        ts: Date.now(),
+        ms: Date.now() - t0,
+        hasPreview: !!trackData.previewUrl,
+        previewHost: trackData.previewUrl ? new URL(trackData.previewUrl).hostname : null,
+      });
+
+      // Check for preview URL
+      if (!trackData.previewUrl) {
+        Alert.alert(
+          'Preview Unavailable',
+          `No preview available for "${track.name}".`
+        );
+        return;
+      }
+
+      // Play using simplified toggle (preview only)
+      const result = await toggle(trackId, trackData.previewUrl);
+
+      const totalMs = Date.now() - t0;
+      console.log('[FriendModal] PLAY_COMPLETE', {
+        trackId,
+        ts: Date.now(),
+        totalMs,
+        success: result.ok,
+      });
+
+      if (!result.ok) {
+        console.log('[FriendModal] PLAY_FAILED', { trackId, error: result.error });
+        Alert.alert(
+          'Playback Error',
+          result.error || `Could not play "${track.name}".`
+        );
+      }
+    } catch (error: any) {
+      const totalMs = Date.now() - t0;
+      console.error('[FriendModal] PLAY_ERROR', {
+        trackId,
+        ts: Date.now(),
+        totalMs,
+        error: error?.message,
+      });
+      Alert.alert('Error', 'Failed to play track. Please try again.');
+    } finally {
+      setLoadingTrackId(null);
+    }
   };
+
+  const isTrackPlaying = (trackId: number) => 
+    isPlaying && currentTrackId === trackId.toString();
+
+  const isTrackLoading = (trackId: number) => 
+    loadingTrackId === trackId || (isLoading && currentTrackId === trackId.toString());
 
   return (
     <Modal
@@ -51,6 +131,8 @@ export function FriendListeningModal({ story, visible, onClose }: FriendListenin
                 <TrackActions
                   track={story.currentTrack}
                   onPlaySnippet={() => handlePlaySnippet(story.currentTrack!)}
+                  isPlaying={isTrackPlaying(story.currentTrack.id)}
+                  isLoading={isTrackLoading(story.currentTrack.id)}
                   onSave={() => {}}
                   onAddToPlaylist={() => {}}
                 />
@@ -76,20 +158,19 @@ export function FriendListeningModal({ story, visible, onClose }: FriendListenin
                     key={track.id}
                     style={styles.recentTrack}
                     onPress={() => handlePlaySnippet(track)}
+                    disabled={isTrackLoading(track.id)}
                   >
                     <View style={styles.recentTrackInfo}>
                       <Text style={styles.recentTrackName}>{track.name}</Text>
                       <Text style={styles.recentArtistName}>{track.artistName}</Text>
                     </View>
-                    <ReactionBar
-                      reactions={{
-                        total: 0,
-                        countsByType: { LIKE: 0, FIRE: 0, WOW: 0, FUNNY: 0 },
-                        currentUserReaction: null,
-                      }}
-                      targetType="TRACK"
-                      targetId={track.id}
-                    />
+                    {isTrackLoading(track.id) ? (
+                      <ActivityIndicator size="small" color={colors.accentYellow} />
+                    ) : (
+                      <Text style={styles.playIcon}>
+                        {isTrackPlaying(track.id) ? '⏸' : '▶'}
+                      </Text>
+                    )}
                   </TouchableOpacity>
                 ))}
               </View>
@@ -177,5 +258,8 @@ const styles = StyleSheet.create({
     ...typography.bodySmall,
     color: colors.textMuted,
   },
+  playIcon: {
+    fontSize: 20,
+    marginLeft: spacing.md,
+  },
 });
-

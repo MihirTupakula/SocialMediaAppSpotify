@@ -9,10 +9,15 @@ const router = Router();
 
 const SPOTIFY_AUTH_BASE = 'https://accounts.spotify.com';
 const SPOTIFY_SCOPES = [
+  'user-read-email',
+  'user-read-private',
   'user-read-currently-playing',
   'user-read-playback-state',
+  'user-modify-playback-state', // NEW: Required for play/pause/seek
   'user-read-recently-played',
   'user-top-read',
+  'streaming', // NEW: Required for playback control
+  'user-library-read',
   'user-library-modify',
   'playlist-read-private',
   'playlist-modify-public',
@@ -56,7 +61,9 @@ router.get('/login', (req: Request, res: Response) => {
     })}`;
 
     console.log('Redirecting to Spotify authorization URL');
-    console.log('Redirect URI:', env.SPOTIFY_REDIRECT_URI);
+    console.log('Redirect URI (from env):', env.SPOTIFY_REDIRECT_URI);
+    console.log('Full auth URL:', authUrl);
+    console.log('Client ID:', env.SPOTIFY_CLIENT_ID);
     
     // Set CORS headers explicitly
     res.header('Access-Control-Allow-Origin', '*');

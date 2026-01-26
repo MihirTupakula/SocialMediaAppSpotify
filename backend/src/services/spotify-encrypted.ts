@@ -355,9 +355,9 @@ async function getSpotifyClient(userId: string): Promise<AxiosInstance> {
  */
 export async function spotifyGet<T>(userId: string, path: string, params?: Record<string, any>): Promise<T> {
   try {
-    const client = await getSpotifyClient(userId);
-    const response = await client.get(path, { params });
-    return response.data;
+  const client = await getSpotifyClient(userId);
+  const response = await client.get(path, { params });
+  return response.data;
   } catch (error: any) {
     // Handle 401 Unauthorized from Spotify API
     if (error.response?.status === 401) {
@@ -391,10 +391,80 @@ export async function spotifyPost<T>(userId: string, path: string, body?: any): 
 /**
  * Generic PUT request to Spotify API
  */
-export async function spotifyPut<T>(userId: string, path: string, body?: any): Promise<T> {
-  const client = await getSpotifyClient(userId);
-  const response = await client.put(path, body);
-  return response.data;
+export async function spotifyPut<T>(userId: string, path: string, body?: any, params?: Record<string, any>): Promise<T> {
+  try {
+    const client = await getSpotifyClient(userId);
+    const response = await client.put(path, body, { params });
+    return response.data;
+  } catch (error: any) {
+    // Handle 401 Unauthorized from Spotify API
+    if (error.response?.status === 401) {
+      console.error(`Spotify API 401 error for user ${userId} on PUT ${path}:`, {
+        error: error.response?.data,
+        requestBody: body,
+        requestParams: params,
+      });
+      
+      // Check if user has Spotify account
+      const account = await getSpotifyAccountForUser(userId);
+      if (!account) {
+        throw new Error('No Spotify account linked. Please connect your Spotify account first.');
+      }
+      
+      // Check if error is due to missing scopes
+      const errorData = error.response?.data;
+      const errorMessage = errorData?.error?.message || errorData?.error || '';
+      
+      // Common scope-related errors
+      if (
+        errorMessage.includes('insufficient_scope') ||
+        errorMessage.includes('scope') ||
+        path.includes('/me/player')
+      ) {
+        throw new Error(
+          'Missing required Spotify permissions. Please reconnect your Spotify account to grant playback control permissions.'
+        );
+      }
+      
+      // Token might be invalid - the token refresh should have happened in getSpotifyClient
+      // If we still get 401, the refresh token is likely invalid or missing scopes
+      throw new Error('Spotify authentication failed. Please reconnect your Spotify account.');
+    }
+    
+    // Re-throw other errors
+    throw error;
+  }
+}
+
+/**
+ * Required scopes for playback control
+ */
+export const PLAYBACK_REQUIRED_SCOPES = [
+  'user-modify-playback-state',
+  'streaming',
+];
+
+/**
+ * Check if user's token has required scopes
+ */
+export async function checkSpotifyScopes(
+  userId: string,
+  requiredScopes: string[]
+): Promise<{ hasAll: boolean; missing: string[]; currentScopes: string[] }> {
+  const account = await getSpotifyAccountForUser(userId);
+  
+  if (!account) {
+    throw new Error('No Spotify account linked');
+  }
+  
+  const currentScopes = account.scopes || [];
+  const missing = requiredScopes.filter(scope => !currentScopes.includes(scope));
+  
+  return {
+    hasAll: missing.length === 0,
+    missing,
+    currentScopes,
+  };
 }
 
 /**

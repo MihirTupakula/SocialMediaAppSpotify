@@ -8,7 +8,7 @@ import {
   TrackSummary,
 } from '@shared/types/api';
 import { supabaseAdmin } from '../../services/supabase';
-import { upsertTrackFromSpotify } from '../../services/explore';
+import { upsertTrackFromSpotify, upsertTrackFromiTunes } from '../../services/explore';
 import { getReactionsSummary } from '../../services/reactions';
 import { getUserProfile } from '../../services/supabase';
 
@@ -17,6 +17,10 @@ const router = Router();
 /**
  * POST /api/posts/sotd
  * Create a Song of the Day post
+ * 
+ * Supports two modes:
+ * 1. iTunes mode (new): Provide itunesTrackId + trackData
+ * 2. Spotify mode (legacy): Provide spotifyTrackId only
  */
 router.post(
   '/',
@@ -24,21 +28,49 @@ router.post(
   async (req: AuthRequest<{}, CreateSOTDResponse, CreateSOTDBody>, res: Response<CreateSOTDResponse>) => {
     try {
       console.log('📝 Creating SOTD post...');
-      const { spotifyTrackId, caption, tag } = req.body;
+      const { itunesTrackId, spotifyTrackId, trackData, caption, tag } = req.body;
       const userId = req.user!.id;
 
       console.log('  userId:', userId);
+      console.log('  itunesTrackId:', itunesTrackId);
       console.log('  spotifyTrackId:', spotifyTrackId);
+      console.log('  hasTrackData:', !!trackData);
       console.log('  caption:', caption);
       console.log('  tag:', tag);
 
-      if (!spotifyTrackId) {
-        res.status(400).json({ error: 'spotifyTrackId is required' } as any);
+      // Validate input - need either iTunes or Spotify track
+      if (!itunesTrackId && !spotifyTrackId) {
+        res.status(400).json({ error: 'Either itunesTrackId or spotifyTrackId is required' } as any);
         return;
       }
 
-      // Ensure track is cached
-      const trackId = await upsertTrackFromSpotify(spotifyTrackId, userId);
+      let trackId: number;
+
+      // iTunes mode (preferred)
+      if (itunesTrackId && trackData) {
+        console.log('  Using iTunes mode');
+        trackId = await upsertTrackFromiTunes(
+          {
+            trackId: itunesTrackId,
+            name: trackData.name,
+            artistName: trackData.artistName,
+            albumName: trackData.albumName,
+            previewUrl: trackData.previewUrl,
+            artworkUrl: trackData.artworkUrl,
+            durationMs: trackData.durationMs,
+            genre: trackData.genre,
+          },
+          userId
+        );
+      }
+      // Legacy Spotify mode
+      else if (spotifyTrackId) {
+        console.log('  Using Spotify mode (legacy)');
+        trackId = await upsertTrackFromSpotify(spotifyTrackId, userId);
+      } else {
+        res.status(400).json({ error: 'trackData is required when using itunesTrackId' } as any);
+        return;
+      }
 
       // Get track data
       const { data: track } = await supabaseAdmin
@@ -59,7 +91,9 @@ router.post(
           user_id: userId,
           type: 'SOTD',
           payload: {
-            spotifyTrackId,
+            // Store both IDs for reference
+            itunesTrackId: track.itunes_track_id || null,
+            spotifyTrackId: track.spotify_track_id || null,
             caption: caption || null,
             tag: tag || null,
           },
@@ -91,14 +125,19 @@ router.post(
 
       const trackSummary: TrackSummary = {
         id: track.id,
-        spotifyTrackId: track.spotify_track_id,
+        spotifyTrackId: track.spotify_track_id || null,
         name: track.name,
         artistName: track.artist_name,
         albumName: track.album_name,
-        albumArtUrl: track.album_art_url,
+        albumArtUrl: track.itunes_artwork_url || track.album_art_url,
         durationMs: track.duration_ms,
-        previewUrl: track.preview_url,
+        // Primary preview URL (iTunes > Deezer)
+        previewUrl: track.itunes_preview_url || track.preview_url,
         highlightStartMs: track.highlight_start_ms,
+        // iTunes specific
+        itunesTrackId: track.itunes_track_id || null,
+        itunesPreviewUrl: track.itunes_preview_url || null,
+        itunesArtworkUrl: track.itunes_artwork_url || null,
       };
 
       const reactions = await getReactionsSummary('POST', post.id, userId);

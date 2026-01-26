@@ -26,9 +26,12 @@ import friendshipsRoutes from './routes/friendships';
 // User routes
 import userSearchRoutes from './routes/users/search';
 
-// Spotify action routes
+// Spotify action routes (library/playlist features)
 import spotifyActionsRoutes from './routes/spotify/actions';
-import spotifySearchRoutes from './routes/spotify/search';
+// Note: Spotify playback route removed - using Deezer/iTunes previews only
+
+// Music search (iTunes)
+import musicSearchRoutes from './routes/music/search';
 
 // Track routes
 import trackSnippetRoutes from './routes/track/snippet';
@@ -70,16 +73,17 @@ app.use('/api/reactions', reactionsRoutes);
 app.use('/api/comments', commentsRoutes);
 app.use('/api/friendships', friendshipsRoutes);
 app.use('/api/users', userSearchRoutes);
-app.use('/api/spotify/search', spotifySearchRoutes);
-app.use('/api/spotify', spotifyActionsRoutes);
+app.use('/api/music/search', musicSearchRoutes); // iTunes search (no auth required)
+app.use('/api/spotify', spotifyActionsRoutes); // Spotify library/playlist features
 app.use('/api/track/snippet', trackSnippetRoutes);
 
 // Legacy routes for backward compatibility (frontend might use these)
 app.use('/auth/spotify', spotifyAuthRoutes);
 
-app.listen(env.PORT, () => {
-  console.log(`🚀 Backend server running on http://127.0.0.1:${env.PORT}`);
-  console.log(`📊 Health check: http://127.0.0.1:${env.PORT}/health`);
+app.listen(env.PORT, '0.0.0.0', () => {
+  console.log(`🚀 Backend server running on http://0.0.0.0:${env.PORT}`);
+  console.log(`📊 Health check: http://127.0.0.1:${env.PORT}/health (local)`);
+  console.log(`📊 Health check: http://192.168.5.133:${env.PORT}/health (network)`);
   console.log(`📚 API routes available under /api/*`);
   console.log(`🎵 Spotify redirect URI: ${env.SPOTIFY_REDIRECT_URI}`);
 });

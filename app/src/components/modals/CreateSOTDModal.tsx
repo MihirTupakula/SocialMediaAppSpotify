@@ -17,7 +17,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Window } from '../windows/Window';
 import { Y2KButton } from '../buttons/Y2KButton';
 import { TagSelector } from '../explore/TagSelector';
-import { spotifyApi, SpotifySearchTrack } from '../../api/spotify';
+import { musicApi, MusicTrack } from '../../api/music';
 import { postsApi } from '../../api/posts';
 import { colors, spacing, typography, borderRadius, borderWidth } from '../../theme';
 import { SOTDTagId } from '@shared/types/api';
@@ -32,8 +32,8 @@ interface CreateSOTDModalProps {
 export function CreateSOTDModal({ visible, onClose, onSuccess, onPostingStart }: CreateSOTDModalProps) {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<SpotifySearchTrack[]>([]);
-  const [selectedTrack, setSelectedTrack] = useState<SpotifySearchTrack | null>(null);
+  const [searchResults, setSearchResults] = useState<MusicTrack[]>([]);
+  const [selectedTrack, setSelectedTrack] = useState<MusicTrack | null>(null);
   const [caption, setCaption] = useState('');
   const [selectedTag, setSelectedTag] = useState<SOTDTagId | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -49,16 +49,18 @@ export function CreateSOTDModal({ visible, onClose, onSuccess, onPostingStart }:
 
     try {
       setIsSearching(true);
-      const response = await spotifyApi.searchTracks(query, 10);
+      // Use iTunes search (no authentication required)
+      const response = await musicApi.searchTracks(query, 10);
       setSearchResults(response.tracks);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error searching tracks:', error);
+      // Don't show error alert for search - just show no results
     } finally {
       setIsSearching(false);
     }
   };
 
-  const handleSelectTrack = (track: SpotifySearchTrack) => {
+  const handleSelectTrack = (track: MusicTrack) => {
     setSelectedTrack(track);
     setSearchResults([]);
     setSearchQuery('');
@@ -74,8 +76,18 @@ export function CreateSOTDModal({ visible, onClose, onSuccess, onPostingStart }:
       setIsSubmitting(true);
       onPostingStart?.();
 
+      // Create SOTD using iTunes track data
       await postsApi.createSOTD({
-        spotifyTrackId: selectedTrack.id,
+        itunesTrackId: selectedTrack.id,
+        trackData: {
+          name: selectedTrack.name,
+          artistName: selectedTrack.artists.map(a => a.name).join(', '),
+          albumName: selectedTrack.album.name,
+          previewUrl: selectedTrack.preview_url,
+          artworkUrl: selectedTrack.album.images[0]?.url || '',
+          durationMs: selectedTrack.duration_ms,
+          genre: selectedTrack.genre,
+        },
         caption: caption.trim() || undefined,
         tag: selectedTag || undefined,
       });
@@ -201,6 +213,8 @@ export function CreateSOTDModal({ visible, onClose, onSuccess, onPostingStart }:
                       data={searchResults}
                       keyExtractor={(item) => item.id}
                       style={styles.resultsList}
+                      contentContainerStyle={styles.resultsListContent}
+                      showsVerticalScrollIndicator={true}
                       renderItem={({ item }) => (
                         <TouchableOpacity
                           style={styles.resultItem}
@@ -251,6 +265,7 @@ const styles = StyleSheet.create({
     height: '100%',
   },
   content: {
+    flex: 1,
     gap: spacing.md,
   },
   searchContainer: {
@@ -271,7 +286,10 @@ const styles = StyleSheet.create({
     top: spacing.md,
   },
   resultsList: {
-    maxHeight: 300,
+    flex: 1,
+  },
+  resultsListContent: {
+    paddingBottom: spacing.md,
   },
   resultItem: {
     flexDirection: 'row',
